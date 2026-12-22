@@ -153,7 +153,8 @@ button:disabled { opacity: 0.4; }
   flex-direction: column;
   gap: 0.35em;
   padding: 20px 22px;
-  font-size: clamp(1.75rem, 8.6vw, 3.25rem);
+  --older: 0.7em; /* earlier lines, next to the newest */
+  font-size: clamp(1.5rem, 6.8vw, 2.75rem);
   line-height: 1.18;
   font-weight: 600;
   overflow-wrap: break-word;
@@ -167,11 +168,11 @@ button:disabled { opacity: 0.4; }
 
 .lines p { flex: none; }
 .lines p:first-child { margin-top: auto; } /* newest line sits at the bottom */
-.lines p:not(:last-child) { font-size: 0.62em; font-weight: 500; opacity: 0.72; }
+.lines p:not(:last-child) { font-size: var(--older); font-weight: 500; opacity: 0.72; }
 .lines:empty::before {
   content: attr(data-empty);
   margin-top: auto;
-  font-size: 0.62em;
+  font-size: var(--older);
   font-weight: 500;
   opacity: 0.72;
 }
@@ -231,7 +232,7 @@ button:disabled { opacity: 0.4; }
 
 /* iPad: fill the space, so both people can read from further back */
 @media (min-width: 700px) and (min-height: 700px) {
-  .lines { padding: 28px 36px; font-size: 7.5vmin; }
+  .lines { --older: 0.62em; padding: 28px 36px; font-size: 7.5vmin; }
   .said { padding: 12px 36px 0; font-size: 1.625rem; }
   .strip { min-height: 64px; padding: 0 20px 0 36px; font-size: 1.375rem; }
   .strip button { min-height: 60px; padding: 0 22px; font-size: 1.5rem; }
