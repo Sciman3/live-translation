@@ -1,6 +1,6 @@
 // Turns streams of translated words into caption events, and hands them to the screens.
 //
-// Caption event: { speaker: 'me' | 'them', lang, text, final, seq }
+// Caption event: { speaker: 'en' | 'uk', lang, text, final, seq }
 // A non-final event replaces that speaker's line in progress; a final one commits it.
 
 import { LINE_IDLE_MS } from './config.js';

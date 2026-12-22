@@ -20,111 +20,141 @@
 </head>
 <body>
 
+<!-- Words come from js/texts.js: data-text in the holder's language, data-other-text in the
+     other person's. Text written out here is always in one language. -->
+<button id="page-language" type="button" class="language-switch" data-text="otherLanguage"></button>
+
 <main id="setup" class="page" hidden>
-  <h1>Add your Gemini key</h1>
-  <p>It stays in this browser and is sent only to Google. Use a key with billing on: Google can use free-tier audio to improve its products.</p>
+  <h1 data-text="setupTitle"></h1>
+  <p data-text="setupBody"></p>
   <form id="key-form">
-    <label for="key-input">Gemini API key</label>
+    <label for="key-input" data-text="keyLabel"></label>
     <input id="key-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <button type="submit">Save key</button>
+    <button type="submit" data-text="saveKey"></button>
   </form>
 </main>
 
 <main id="home" class="page" hidden>
-  <h1>English and Ukrainian, face to face</h1>
-  <p>Plug in the receiver and set it to Stereo. Each of you wears one mic. Lay the phone between you.</p>
+  <h1 data-text="homeTitle"></h1>
+  <p data-text="homeBody"></p>
   <label class="limit-row" for="spend-limit">
-    <span>Pause when spending reaches</span>
+    <span data-text="limitLabel"></span>
     <select id="spend-limit">
       <option value="1">US$1</option>
       <option value="2">US$2</option>
       <option value="5">US$5</option>
       <option value="10">US$10</option>
       <option value="20">US$20</option>
-      <option value="0">No limit</option>
+      <option value="0" data-text="noLimit"></option>
     </select>
   </label>
   <p id="spent" class="spent"></p>
-  <button id="new-conversation" type="button">New conversation</button>
-  <button id="forget-key" type="button" class="quiet">Remove saved key</button>
+  <button id="new-conversation" type="button" data-text="newConversation"></button>
+  <button id="forget-key" type="button" class="quiet" data-text="removeKey"></button>
+</main>
+
+<main id="speaks" class="page" hidden>
+  <h1 lang="uk">Якою мовою ви розмовляєте?</h1>
+  <h1 lang="en">Which language do you speak?</h1>
+  <button id="speaks-uk" type="button" class="speaks-choice" lang="uk">Українська</button>
+  <button id="speaks-en" type="button" class="speaks-choice" lang="en">English</button>
+  <button id="speaks-cancel" type="button" class="quiet"><span lang="uk">Назад</span> / <span lang="en">Back</span></button>
 </main>
 
 <main id="mics" class="page" hidden>
-  <h1>Which mic is for English?</h1>
-  <p>Say a few words into the English speaker’s mic. If the wrong one is marked English, tap the other. Nothing is sent to Google yet.</p>
+  <h1 data-text="micsTitle"></h1>
+  <p data-text="micsBody"></p>
   <button id="mic-left" type="button" class="mic-choice">
-    <span>Left mic</span><span class="language"></span>
+    <span data-text="leftMic"></span><span class="language"></span>
     <span class="track"><i id="mic-left-level"></i></span>
   </button>
   <button id="mic-right" type="button" class="mic-choice">
-    <span>Right mic</span><span class="language"></span>
+    <span data-text="rightMic"></span><span class="language"></span>
     <span class="track"><i id="mic-right-level"></i></span>
   </button>
   <p id="mic-warning" class="warning" role="status"></p>
-  <button id="mic-continue" type="button" disabled>Continue</button>
-  <button id="mic-cancel" type="button" class="quiet">Back</button>
+  <button id="mic-continue" type="button" data-text="continue" disabled></button>
+  <button id="mic-cancel" type="button" class="quiet" data-text="back"></button>
 </main>
 
-<main id="consent" class="page" lang="uk" hidden>
-  <h1>Цю розмову перекладає штучний інтелект</h1>
-  <p>Мікрофон передає ваш голос до Google Gemini, а переклад з’являється на цьому екрані. Застосунок не записує розмову й нічого не зберігає після її завершення.</p>
-  <button id="consent-yes" type="button">Погоджуюся, почати</button>
-  <button id="consent-no" type="button" class="quiet">Ні, дякую</button>
-  <p class="gloss" lang="en">Show them this screen. It says an AI translates the conversation through Google Gemini and the app keeps nothing afterwards. The first button agrees and starts; the second declines.</p>
+<!-- Both people's voices are sent, and either may be new to this, so both can read it -->
+<main id="consent" class="page" hidden>
+  <h1 data-other-text="consentTitle"></h1>
+  <p data-other-text="consentBody"></p>
+  <div class="gloss">
+    <h2 data-text="consentTitle"></h2>
+    <p data-text="consentBody"></p>
+  </div>
+  <button id="consent-yes" type="button">
+    <span data-other-text="consentYes"></span>
+    <small data-text="consentYes"></small>
+  </button>
+  <button id="consent-no" type="button" class="quiet"><span data-other-text="consentNo"></span> / <span data-text="consentNo"></span></button>
 </main>
 
 <main id="table" hidden>
-  <section class="half theirs" lang="uk" aria-label="Ukrainian, for the other person">
-    <p class="said is-empty">Ви сказали: <span id="said-them"></span></p>
-    <div id="lines-me" class="lines" aria-live="polite" data-empty="Тут з’явиться переклад українською."></div>
+  <!-- One half per reader. The holder's is upright and nearest; style.css places them. -->
+  <section class="half" data-reader="uk" lang="uk" aria-label="Переклад українською">
+    <p class="said is-empty">Ви сказали: <span id="said-uk"></span></p>
+    <div id="lines-en" class="lines" aria-live="polite" data-empty="Тут з’явиться переклад українською."></div>
+  </section>
+  <section class="half" data-reader="en" lang="en" aria-label="Translation into English">
+    <p class="said is-empty">You said: <span id="said-en"></span></p>
+    <div id="lines-uk" class="lines" aria-live="polite" data-empty="Their words appear here in English."></div>
   </section>
 
   <div class="strip">
     <div class="levels" aria-hidden="true">
-      <span class="track"><i id="level-them"></i></span>
-      <span class="track"><i id="level-me"></i></span>
+      <span class="track" data-reader="uk"><i id="level-uk"></i></span>
+      <span class="track" data-reader="en"><i id="level-en"></i></span>
     </div>
     <span id="time">0:00</span>
     <span id="cost">US$0.00</span>
     <span id="notice" role="status"></span>
-    <button id="noise-open" type="button" aria-expanded="false" aria-controls="noise">Mics</button>
-    <button id="end" type="button">End</button>
+    <button type="button" class="language-switch" data-text="otherLanguageShort" data-label="otherLanguage"></button>
+    <button id="noise-open" type="button" data-label="micsButton" aria-expanded="false" aria-controls="noise">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg>
+    </button>
+    <button id="end" type="button" data-text="end" aria-expanded="false" aria-controls="finish"></button>
   </div>
 
-  <section class="half mine" aria-label="English, for you">
-    <p class="said is-empty">You said: <span id="said-me"></span></p>
-    <div id="lines-them" class="lines" aria-live="polite" data-empty="Their words appear here in English."></div>
+  <section id="finish" class="near-panel" aria-labelledby="finish-title" hidden>
+    <h2 id="finish-title" data-text="finishTitle"></h2>
+    <button id="next-person" type="button" data-text="nextPerson"></button>
+    <button id="end-conversation" type="button" class="outline" data-text="endConversation"></button>
+    <button id="keep-talking" type="button" class="quiet" data-text="keepTalking"></button>
   </section>
 
-  <section id="noise" aria-labelledby="noise-title" hidden>
+  <section id="noise" class="near-panel" aria-labelledby="noise-title" hidden>
     <div class="noise-row">
-      <h2 id="noise-title">Mics</h2>
-      <button id="swap-mics" type="button">Swap</button>
-      <button id="noise-done" type="button">Done</button>
+      <h2 id="noise-title" data-text="micsButton"></h2>
+      <button id="swap-mics" type="button" data-text="swap"></button>
+      <button id="noise-done" type="button" data-text="done"></button>
     </div>
     <label class="noise-row">
-      <span>Ignore quiet sounds</span>
+      <span data-text="ignoreQuiet"></span>
       <input id="noise-on" type="checkbox">
     </label>
     <div class="noise-meters" aria-hidden="true">
-      <span>Ukrainian mic: <span id="heard-them"></span></span>
-      <span class="track"><i id="noise-them"></i></span>
-      <span>English mic: <span id="heard-me"></span></span>
-      <span class="track"><i id="noise-me"></i></span>
+      <span><span data-text="ukrainianMic"></span> <span id="heard-uk"></span></span>
+      <span class="track"><i id="noise-uk"></i></span>
+      <span><span data-text="englishMic"></span> <span id="heard-en"></span></span>
+      <span class="track"><i id="noise-en"></i></span>
       <span id="noise-line"></span>
     </div>
-    <input id="noise-level" type="range" step="1" aria-label="Ignore sounds quieter than">
-    <p><strong id="noise-value"></strong> Set the line above the background noise and below both voices. A bar is yellow while its mic is being translated.</p>
+    <input id="noise-level" type="range" step="1" data-label="levelLabel">
+    <p><strong id="noise-value"></strong> <span data-text="levelHelp"></span></p>
   </section>
 
   <div id="paused" hidden>
-    <p class="paused-note" lang="uk">Переклад призупинено</p>
+    <p class="paused-note" data-other-text="pausedNote"></p>
     <div class="paused-panel" role="alertdialog" aria-labelledby="paused-title" aria-describedby="paused-detail">
       <h2 id="paused-title"></h2>
       <p id="paused-detail"></p>
-      <button id="resume" type="button">Resume</button>
-      <button id="change-key" type="button" class="quiet" hidden>Use a different key</button>
-      <button id="end-paused" type="button" class="quiet">End conversation</button>
+      <button id="resume" type="button"></button>
+      <button id="change-key" type="button" class="quiet" data-text="changeKey" hidden></button>
+      <button id="end-paused" type="button" class="quiet" data-text="endConversation"></button>
+      <button type="button" class="language-switch quiet" data-text="otherLanguage"></button>
     </div>
   </div>
 </main>

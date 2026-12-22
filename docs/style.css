@@ -1,5 +1,5 @@
 /* Two readers, one phone. Each side of the table gets its own ground, pale for them and
-   deep teal for the phone's owner, so nobody has to work out which half to read. */
+   deep teal for whoever is running the app, so nobody has to work out which half to read. */
 
 :root {
   --pale: #e6f0ee;
@@ -45,13 +45,29 @@ button.quiet {
 }
 :focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; }
 
-/* ---------- Setup, home and consent ---------- */
+/* ---------- Setup, home, language, mics and consent ---------- */
+
+#page-language {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: 16px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--mist);
+  background: none;
+  color: var(--foam);
+  font-size: 1.0625rem;
+}
+.speaks-choice { min-height: 112px; font-size: 1.875rem; }
+#consent-yes { padding: 12px 24px; }
+#consent-yes span, #consent-yes small { display: block; }
+#consent-yes small { font-size: 1rem; font-weight: 500; }
 
 .page {
   min-height: 100dvh;
   max-width: 34rem;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 32px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  padding: calc(env(safe-area-inset-top) + 76px) 24px calc(env(safe-area-inset-bottom) + 24px);
   display: flex;
   flex-direction: column;
   justify-content: flex-end; /* buttons land under the thumb */
@@ -99,12 +115,14 @@ button:disabled { opacity: 0.4; }
   color: var(--ink);
   font-size: 1.0625rem;
 }
-.page p.gloss {
+.gloss {
+  display: grid;
+  gap: 8px;
   padding-top: 16px;
   border-top: 1px solid var(--mist);
-  color: var(--mist);
-  font-size: 0.9375rem;
 }
+.gloss h2 { font-size: 1.1875rem; line-height: 1.25; }
+.page .gloss p { font-size: 1rem; line-height: 1.4; }
 
 /* ---------- Table mode ---------- */
 
@@ -116,13 +134,15 @@ button:disabled { opacity: 0.4; }
   grid-template-columns: minmax(0, 1fr); /* never wider than the phone */
 }
 .half { min-height: 0; display: flex; flex-direction: column; }
-.theirs { grid-area: 1 / 1; }
+/* The holder's half is nearest and upright. The other person's is across, facing them. */
+.half { grid-area: 1 / 1; transform: rotate(180deg); background: var(--pale); color: var(--ink); }
 .strip { grid-area: 2 / 1; }
-.mine { grid-area: 3 / 1; }
-.theirs {
-  transform: rotate(180deg);
-  background: var(--pale);
-  color: var(--ink);
+#table[data-holder="en"] .half[data-reader="en"],
+#table[data-holder="uk"] .half[data-reader="uk"] {
+  grid-area: 3 / 1;
+  transform: none;
+  background: none;
+  color: inherit;
 }
 .lines {
   flex: 1;
@@ -139,8 +159,11 @@ button:disabled { opacity: 0.4; }
   overflow-wrap: break-word;
 }
 /* Each reader's near edge is an end of the phone: the notch, or the home bar */
-.theirs .lines { padding-bottom: calc(env(safe-area-inset-top) + 16px); }
-.mine .lines { padding-bottom: calc(env(safe-area-inset-bottom) + 16px); }
+.half .lines { padding-bottom: calc(env(safe-area-inset-top) + 16px); }
+#table[data-holder="en"] .half[data-reader="en"] .lines,
+#table[data-holder="uk"] .half[data-reader="uk"] .lines {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+}
 
 .lines p { flex: none; }
 .lines p:first-child { margin-top: auto; } /* newest line sits at the bottom */
@@ -169,8 +192,8 @@ button:disabled { opacity: 0.4; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 12px;
-  padding: 0 8px 0 16px;
+  gap: 0 10px;
+  padding: 0 4px 0 16px;
   min-height: 48px;
   background: var(--ink);
   color: var(--foam);
@@ -188,15 +211,20 @@ button:disabled { opacity: 0.4; }
 }
 .strip button {
   min-height: 44px;
-  padding: 0 14px;
+  min-width: 44px;
+  margin-left: -10px; /* the padding already keeps the buttons apart */
+  padding: 0 11px;
   background: none;
   color: var(--foam);
   font-size: 1rem;
 }
+.strip svg { display: block; margin: 0 auto; }
 #notice:empty { display: none; }
-#noise-open { margin-left: auto; }
+.strip .language-switch { margin-left: auto; }
 /* One bar per mic, stacked the way the people sit */
 .levels { display: grid; gap: 5px; flex: none; }
+#table[data-holder="en"] .track[data-reader="en"],
+#table[data-holder="uk"] .track[data-reader="uk"] { order: 1; }
 .track { width: 44px; height: 7px; border-radius: 4px; background: #28505a; overflow: hidden; }
 .track i { display: block; height: 100%; background: var(--marigold); transform: scaleX(0); transform-origin: left; }
 .track i.ignored { background: var(--mist); }
@@ -210,10 +238,9 @@ button:disabled { opacity: 0.4; }
   .levels .track { width: 90px; height: 11px; }
 }
 
-/* ---------- Noise panel, over the English half ---------- */
+/* ---------- Panels over the holder's half ---------- */
 
-#noise {
-  --thumb: 34px;
+.near-panel {
   grid-area: 3 / 1;
   position: relative; /* above the captions it covers */
   overflow-y: auto;
@@ -223,8 +250,12 @@ button:disabled { opacity: 0.4; }
   padding: 10px 22px calc(env(safe-area-inset-bottom) + 12px);
   background: var(--deep);
 }
-#noise h2 { font-size: 1.375rem; }
-#noise p { font-size: 1rem; line-height: 1.35; }
+.near-panel h2 { font-size: 1.375rem; }
+#finish h2 { margin-top: auto; } /* buttons at the bottom, and still scrolls if too tall */
+#next-person { min-height: 72px; font-size: 1.5rem; }
+button.outline { border: 2px solid var(--mist); background: none; color: inherit; }
+#noise { --thumb: 34px; }
+.near-panel p { font-size: 1rem; line-height: 1.35; }
 .noise-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 1.125rem; }
 #swap-mics { margin-left: auto; min-height: 44px; padding: 0 18px; background: none; color: inherit; font-size: 1.0625rem; }
 #noise-done { min-height: 44px; padding: 0 20px; font-size: 1.0625rem; }

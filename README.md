@@ -2,6 +2,8 @@
 
 Two people, two clip-on mics, one phone or iPad between them. Each reads the other's words in their own language.
 
+Either person can run the app. It asks which language they speak, then shows its buttons and the near half of the screen in that language. A button switches language at any time. **End**, then **Next person**, clears the conversation and skips the mic step when the same person is still running the app.
+
 **App:** https://sciman3.github.io/live-translation/ (needs your own Gemini API key, which stays in your browser)
 
 This repo has the web app and a bench that measures the translation on recorded clips.

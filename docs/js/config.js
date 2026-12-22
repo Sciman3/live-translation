@@ -6,10 +6,11 @@ export const LIVE_API_URL =
   'wss://generativelanguage.googleapis.com/ws/' +
   'google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
 
-// "me" is the phone's owner, who speaks English; "them" is the other person. `target` is the translation language.
+// One channel per speaker, named by the language they speak. `target` is what it is translated to.
+// `side` is where the mic is when the mics are not swapped.
 export const CHANNELS = [
-  { side: 'left', speaker: 'me', target: 'uk' },
-  { side: 'right', speaker: 'them', target: 'en' },
+  { side: 'left', speaker: 'en', target: 'uk' },
+  { side: 'right', speaker: 'uk', target: 'en' },
 ];
 
 // Audio format the Live API expects
@@ -30,7 +31,7 @@ export const GATE_MIN_DB = -60;
 export const GATE_MAX_DB = -20;
 export const GATE_HOLD_CHUNKS = 8;
 
-// "Which mic is for English?": a mic counts as found after this many 100 ms chunks of speech
+// The mic step: a mic counts as found after this many 100 ms chunks of speech
 export const MIC_FOUND_DB = -40;
 export const MIC_FOUND_CHUNKS = 8;
 
@@ -85,7 +86,8 @@ export const RECEIVER_LABEL_PATTERN = /wireless mic|dji/i;
 
 export const STORAGE_KEYS = {
   apiKey: 'liveTranslation.apiKey',
-  conversation: 'liveTranslation.conversation',
+  conversation: 'liveTranslation.conversation.2', // 2: speakers named by language
+  holder: 'liveTranslation.holder',
   spending: 'liveTranslation.spending',
   areMicsSwapped: 'liveTranslation.areMicsSwapped',
   noiseGate: 'liveTranslation.noiseGate',

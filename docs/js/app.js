@@ -1,6 +1,6 @@
 // Page wiring: screens, buttons, status strip, app switching, and the saved transcript.
 
-import { CHANNELS, STORAGE_KEYS } from './config.js';
+import { STORAGE_KEYS } from './config.js';
 import { Conversation } from './conversation.js';
 import { forgetKey, getSavedKey, isUsingFakeServer, saveKey } from './credentials.js';
 import { Meter } from './meter.js';
@@ -8,8 +8,8 @@ import { MicCheck } from './micCheck.js';
 import { NoisePanel } from './noisePanel.js';
 import { SpendLimit } from './spendLimit.js';
 import { TableView } from './tableView.js';
+import { getHolder, loadHolder, saveHolder, showTexts, text } from './texts.js';
 
-const END_CONFIRM_MS = 3000;
 const SAVE_INTERVAL_MS = 2000;
 const MAX_SAVED_LINES = 60;
 // Level bar range: background noise to loud speech
@@ -17,18 +17,19 @@ const BAR_FLOOR_DB = -60;
 const BAR_CEILING_DB = -15;
 
 const byId = id => document.getElementById(id);
-const screens = ['setup', 'home', 'mics', 'consent', 'table'];
-const levelBars = [byId('level-me'), byId('level-them')];
+const screens = ['setup', 'home', 'speaks', 'mics', 'consent', 'table'];
+const levelBars = [byId('level-en'), byId('level-uk')];
 
 const view = new TableView(
-  { me: byId('lines-me'), them: byId('lines-them') },
-  { me: byId('said-me'), them: byId('said-them') },
+  { en: byId('lines-en'), uk: byId('lines-uk') },
+  { en: byId('said-en'), uk: byId('said-uk') },
 );
+loadHolder(); // before anything is written on the page
 const conversation = new Conversation({
   onPaused: showPaused,
   onStatus: showStatus,
   onLevels: showLevels,
-  onHeard: (speaker, text) => view.showHeard(speaker, text),
+  onHeard: (speaker, words) => view.showHeard(speaker, words),
   onMicCheck: showMicCheckLevels,
 });
 const micCheck = new MicCheck();
@@ -39,7 +40,8 @@ spending.follow(conversation.meter);
 let savedLines = [];
 let hiddenAt = null;
 let wakeLock = null;
-let endTimer = null;
+let pausedProblem = null; // what the paused screen is about, while it shows
+let isNextPerson = false; // the language question follows a conversation on the same mics
 let saveTimer = null;
 
 conversation.feed.subscribe(caption => view.showCaption(caption));
@@ -53,6 +55,8 @@ conversation.feed.subscribe(caption => {
 
 function showScreen(name) {
   for (const screen of screens) byId(screen).hidden = screen !== name;
+  // The table has its own switch, and the language question is one
+  byId('page-language').hidden = name === 'table' || name === 'speaks';
 }
 
 function showHome() {
@@ -60,7 +64,52 @@ function showHome() {
   showScreen(hasKey ? 'home' : 'setup');
   spending.resetIfStale();
   byId('spend-limit').value = String(spending.limit);
-  byId('spent').textContent = spending.spent > 0 ? `About ${formatAmount(spending.spent)} used so far.` : '';
+  showSpent();
+}
+
+function showSpent() {
+  const amount = formatAmount(spending.spent);
+  byId('spent').textContent = spending.spent > 0 ? text('spent', { amount }) : '';
+}
+
+// ---------- Who is running the app ----------
+
+/** Turn the whole app to face a speaker of this language. The mics stay as they are. */
+function setHolder(language) {
+  saveHolder(language);
+  showHolder();
+}
+
+function showHolder() {
+  showTexts();
+  byId('table').dataset.holder = getHolder();
+  noisePanel.apply();
+  showSpent();
+  showStatus();
+  if (pausedProblem) showPausedTexts();
+}
+
+function switchLanguage() {
+  setHolder(getHolder() === 'en' ? 'uk' : 'en');
+  // The mic step listens for the holder, who may now be the other person
+  if (!byId('mics').hidden) micCheck.reset();
+}
+
+/** @param {boolean} isSameMics true when the last conversation has only just ended */
+function askLanguage(isSameMics) {
+  isNextPerson = isSameMics;
+  showScreen('speaks');
+}
+
+function chooseLanguage(language) {
+  // The same holder is still wearing the same mic, so there is nothing to find out
+  const canKeepMics = isNextPerson && language === getHolder();
+  setHolder(language);
+  if (canKeepMics) {
+    showScreen('consent');
+  } else {
+    openMicCheck();
+  }
 }
 
 // ---------- Spending ----------
@@ -79,19 +128,20 @@ function checkSpending() {
 async function openMicCheck() {
   showScreen('mics');
   micCheck.reset();
+  conversation.hasUsedReceiver = false;
   try {
     await conversation.startMicCheck();
   } catch (error) {
-    micCheck.showWarning(describeMicError(error));
+    micCheck.showWarning(text(describeMicError(error)));
   }
 }
 
 function showMicCheckLevels(levelsDb) {
   let warning = '';
   if (conversation.isMono) {
-    warning = 'Both mics sound the same. Set the receiver to Stereo.';
+    warning = text('monoWarning');
   } else if (!conversation.isUsingReceiver) {
-    warning = 'Not using the DJI mics. Plug in the receiver, then go back and start again.';
+    warning = text('noReceiverWarning');
   }
   micCheck.showWarning(warning);
   micCheck.showLevels(levelsDb);
@@ -118,8 +168,8 @@ async function startConversation() {
     showPaused({ kind: 'limit', detail: '' });
     return;
   }
-  byId('paused').hidden = true;
-  byId('notice').textContent = 'Starting…';
+  hidePaused();
+  byId('notice').textContent = text('starting');
   try {
     await conversation.start();
   } catch (error) {
@@ -132,11 +182,10 @@ async function startConversation() {
   keepScreenOn();
 }
 
+/** @returns {string} key in texts.js, or the browser's own words */
 function describeMicError(error) {
-  if (error.name === 'NotAllowedError') {
-    return 'Safari is not allowed to use the microphone. Allow it for this site, then resume.';
-  }
-  if (error.name === 'NotFoundError') return 'No microphone found. Plug in the receiver.';
+  if (error.name === 'NotAllowedError') return 'micNotAllowed';
+  if (error.name === 'NotFoundError') return 'micNotFound';
   return error.message;
 }
 
@@ -146,61 +195,82 @@ function resumeConversation() {
   startConversation();
 }
 
-function showPaused({ kind, detail }) {
-  let title = 'Translation is paused';
-  if (kind === 'refused') title = 'Gemini refused the connection';
-  // Whatever the cause, Resume spends more from here, so the limit must be what it says
-  if (spending.isReached) {
-    title = 'Spending limit reached';
-    detail =
-      `About ${formatAmount(spending.spent)} used so far. ` +
-      `Continue allows another ${formatAmount(spending.limit)}.`;
-  }
-  byId('paused-title').textContent = title;
-  byId('paused-detail').textContent = detail;
-  byId('resume').textContent = spending.isReached ? 'Continue' : 'Resume';
-  byId('change-key').hidden = kind !== 'refused';
+function showPaused(problem) {
+  pausedProblem = problem;
+  showPausedTexts();
+  byId('change-key').hidden = problem.kind !== 'refused';
   byId('paused').hidden = false;
+  closePanels();
   clearInterval(saveTimer);
   saveConversation();
   showStatus();
   releaseScreen();
 }
 
-function endConversation() {
+function hidePaused() {
+  pausedProblem = null;
+  byId('paused').hidden = true;
+}
+
+function showPausedTexts() {
+  let title = text(pausedProblem.kind === 'refused' ? 'refusedTitle' : 'pausedTitle');
+  let detail = text(pausedProblem.detail);
+  // Whatever the cause, Resume spends more from here, so the limit must be what it says
+  if (spending.isReached) {
+    title = text('limitTitle');
+    detail = text('limitDetail', {
+      spent: formatAmount(spending.spent),
+      limit: formatAmount(spending.limit),
+    });
+  }
+  byId('paused-title').textContent = title;
+  byId('paused-detail').textContent = detail;
+  byId('resume').textContent = text(spending.isReached ? 'continue' : 'resume');
+}
+
+/** Stop, and keep nothing. The caller shows the next screen. */
+function clearConversation() {
   conversation.stop();
   spending.update();
   spending.save();
   clearInterval(saveTimer);
   releaseScreen();
-  // Nothing is kept once a conversation ends
   sessionStorage.removeItem(STORAGE_KEYS.conversation);
   savedLines = [];
   conversation.clearHeard();
   conversation.meter = new Meter();
   spending.follow(conversation.meter);
-  conversation.hasUsedReceiver = false;
   view.clear();
-  noisePanel.setOpen(false);
-  byId('paused').hidden = true;
+  closePanels();
+  hidePaused();
+}
+
+function endConversation() {
+  clearConversation();
   showHome();
 }
 
-/** The End button sits between two people, so it needs a second tap. */
-function handleEndTap() {
-  const button = byId('end');
-  if (endTimer) {
-    clearTimeout(endTimer);
-    endTimer = null;
-    button.textContent = 'End';
-    endConversation();
-    return;
-  }
-  button.textContent = 'Tap to end';
-  endTimer = setTimeout(() => {
-    endTimer = null;
-    button.textContent = 'End';
-  }, END_CONFIRM_MS);
+function startNextPerson() {
+  clearConversation();
+  askLanguage(true);
+}
+
+// ---------- Panels over the holder's half: finishing, and the mics ----------
+
+function setFinishOpen(isOpen) {
+  if (isOpen) noisePanel.setOpen(false);
+  byId('finish').hidden = !isOpen;
+  byId('end').setAttribute('aria-expanded', String(isOpen));
+}
+
+function setMicsOpen(isOpen) {
+  if (isOpen) setFinishOpen(false);
+  noisePanel.setOpen(isOpen);
+}
+
+function closePanels() {
+  setFinishOpen(false);
+  noisePanel.setOpen(false);
 }
 
 // ---------- Status strip ----------
@@ -208,15 +278,15 @@ function handleEndTap() {
 function showStatus() {
   let notice = '';
   if (!conversation.isRunning) {
-    notice = 'Paused';
+    notice = text('paused');
   } else if (!conversation.isConnected) {
-    notice = 'Connecting…';
+    notice = text('connecting');
   } else if (conversation.isMono) {
-    notice = 'Mono: set receiver to Stereo';
+    notice = text('monoNotice');
   } else if (conversation.swapDetector.looksSwapped) {
-    notice = 'Mics look swapped: tap Mics, then Swap';
+    notice = text('swappedNotice');
   } else if (!conversation.isUsingReceiver) {
-    notice = 'Not using the DJI mics';
+    notice = text('noReceiverNotice');
   }
   byId('notice').textContent = notice;
   showMeter();
@@ -258,7 +328,7 @@ function restoreConversation() {
   spending.follow(conversation.meter);
   showScreen('table');
   // Safari needs a tap before audio can start again
-  showPaused({ kind: 'mic', detail: 'The page was reloaded. Tap to carry on.' });
+  showPaused({ kind: 'mic', detail: 'pageReloaded' });
   return true;
 }
 
@@ -311,9 +381,15 @@ byId('change-key').addEventListener('click', () => {
   forgetKey();
   endConversation();
 });
-byId('new-conversation').addEventListener('click', openMicCheck);
+for (const button of document.querySelectorAll('.language-switch')) {
+  button.addEventListener('click', switchLanguage);
+}
+byId('new-conversation').addEventListener('click', () => askLanguage(false));
+byId('speaks-en').addEventListener('click', () => chooseLanguage('en'));
+byId('speaks-uk').addEventListener('click', () => chooseLanguage('uk'));
+byId('speaks-cancel').addEventListener('click', showHome);
 byId('mic-continue').addEventListener('click', () => {
-  setMicsSwapped(micCheck.mine === 1);
+  setMicsSwapped(micCheck.areMicsSwapped);
   showScreen('consent');
 });
 byId('mic-cancel').addEventListener('click', cancelStart);
@@ -324,11 +400,13 @@ byId('spend-limit').addEventListener('change', event => {
   spending.setLimit(Number(event.target.value));
 });
 byId('swap-mics').addEventListener('click', () => setMicsSwapped(!conversation.areMicsSwapped));
-byId('end').addEventListener('click', handleEndTap);
+byId('noise-open').addEventListener('click', () => setMicsOpen(byId('noise').hidden));
+byId('end').addEventListener('click', () => setFinishOpen(byId('finish').hidden));
+byId('keep-talking').addEventListener('click', () => setFinishOpen(false));
+byId('next-person').addEventListener('click', startNextPerson);
+byId('end-conversation').addEventListener('click', endConversation);
 byId('end-paused').addEventListener('click', endConversation);
 document.addEventListener('visibilitychange', handleVisibilityChange);
 
-// The panels say who they belong to, for screen readers and the right hyphenation
-for (const { speaker, target } of CHANNELS) byId(`lines-${speaker}`).lang = target;
-
+showHolder();
 if (!restoreConversation()) showHome();

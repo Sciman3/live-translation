@@ -1,7 +1,8 @@
-// The "Which mic is for English?" step: finds the English speaker's mic by listening for the louder one.
+// The mic step: finds the holder's mic by listening for the louder one.
 // It only reads levels on the phone. No audio is sent anywhere.
 
 import { GUARD_MARGIN_DB, MIC_FOUND_CHUNKS, MIC_FOUND_DB } from './config.js';
+import { getHolder, getOther, text } from './texts.js';
 
 const byId = id => document.getElementById(id);
 // Bar range, from background noise to loud speech
@@ -53,6 +54,12 @@ export class MicCheck {
     this.render();
   }
 
+  /** @returns {boolean} true if the right mic is the English one */
+  get areMicsSwapped() {
+    const isMineRight = this.mine === 1;
+    return getHolder() === 'en' ? isMineRight : !isMineRight;
+  }
+
   showLevels(levelsDb) {
     this.bars.forEach((bar, channel) => {
       const share = (levelsDb[channel] - BAR_FLOOR_DB) / (BAR_CEILING_DB - BAR_FLOOR_DB);
@@ -64,8 +71,8 @@ export class MicCheck {
     if (found !== null) this.choose(found);
   }
 
-  showWarning(text) {
-    byId('mic-warning').textContent = text;
+  showWarning(warning) {
+    byId('mic-warning').textContent = warning;
   }
 
   render() {
@@ -73,7 +80,7 @@ export class MicCheck {
       const isMine = channel === this.mine;
       choice.setAttribute('aria-pressed', String(isMine));
       let language = '';
-      if (this.mine !== null) language = isMine ? 'English' : 'Ukrainian';
+      if (this.mine !== null) language = text(isMine ? getHolder() : getOther());
       choice.querySelector('.language').textContent = language;
     });
     byId('mic-continue').disabled = this.mine === null;

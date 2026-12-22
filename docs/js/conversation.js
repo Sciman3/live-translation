@@ -19,6 +19,7 @@ export class Conversation {
   /**
    * @param {object} handlers
    * @param {(problem: {kind: 'mic' | 'refused' | 'limit', detail: string}) => void} handlers.onPaused
+   *   detail is a key in texts.js, or Google's own words
    * @param {() => void} handlers.onStatus connection state or mic warnings changed
    * @param {(speaker: string, text: string) => void} handlers.onHeard last words, untranslated
    * @param {(levelsDb: number[]) => void} handlers.onMicCheck left and right mic levels
@@ -117,7 +118,7 @@ export class Conversation {
     // Mid-conversation, falling back to the phone's own mic would mix both voices
     if (this.hasUsedReceiver && !this.mic.isReceiver) {
       this.mic.stop();
-      throw new Error('The DJI receiver is not connected.');
+      throw new Error('receiverMissing');
     }
     this.hasUsedReceiver = this.mic.isReceiver;
   }
@@ -126,7 +127,7 @@ export class Conversation {
     // iOS can end the mic while the page is in the background. returnFromAway() asks for it
     // again, so only a loss in front of the user, such as unplugging, needs the button.
     if (document.hidden || this.isRestoringMic) return;
-    this.pause('mic', 'The microphone was disconnected.');
+    this.pause('mic', 'micDisconnected');
   }
 
   handleChunk({ pcm, levelsDb, isIdentical }) {
@@ -191,7 +192,7 @@ export class Conversation {
       this.handlers.onStatus();
       return;
     }
-    this.pause('mic', 'The microphone did not come back.');
+    this.pause('mic', 'micNotBack');
   }
 
   /** Wake the existing mic, or request it again if iOS took it away. */

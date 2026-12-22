@@ -10,14 +10,14 @@ const MAX_LINES = 60;
 
 export class TableView {
   /**
-   * @param {{me: HTMLElement, them: HTMLElement}} panels element holding each speaker's lines
-   * @param {{me: HTMLElement, them: HTMLElement}} heardPanels where each speaker checks their
+   * @param {{en: HTMLElement, uk: HTMLElement}} panels element holding each speaker's lines
+   * @param {{en: HTMLElement, uk: HTMLElement}} heardPanels where each speaker checks their
    *   own words
    */
   constructor(panels, heardPanels) {
     this.panels = panels;
     this.heardPanels = heardPanels;
-    this.currentLines = { me: null, them: null };
+    this.currentLines = { en: null, uk: null };
   }
 
   showCaption({ speaker, lang, text, final }) {
@@ -47,7 +47,7 @@ export class TableView {
   }
 
   clear() {
-    for (const speaker of ['me', 'them']) {
+    for (const speaker of ['en', 'uk']) {
       this.panels[speaker].replaceChildren();
       this.currentLines[speaker] = null;
     }

@@ -10,6 +10,7 @@ import { Meter } from '../docs/js/meter.js';
 import { SpendLimit } from '../docs/js/spendLimit.js';
 import { MicFinder } from '../docs/js/micCheck.js';
 import { takeLastWords } from '../docs/js/heardText.js';
+import { TEXTS, text } from '../docs/js/texts.js';
 import { SwapDetector } from '../docs/js/swapDetector.js';
 import { SilenceGate } from '../docs/js/silenceGate.js';
 
@@ -107,17 +108,17 @@ test('lines: partials replace, sentence end commits, seq rises', () => {
   const feed = new CaptionFeed();
   const events = [];
   feed.subscribe(event => events.push(event));
-  const line = new LineBuilder(feed, 'me', 'uk');
+  const line = new LineBuilder(feed, 'en', 'uk');
   line.addWords('Привіт, ');
   line.addWords('друже. ');
   line.addWords('Як');
   line.commit();
   line.commit(); // nothing left: no empty event
   assert.deepEqual(events, [
-    { speaker: 'me', lang: 'uk', text: 'Привіт,', final: false, seq: 1 },
-    { speaker: 'me', lang: 'uk', text: 'Привіт, друже.', final: true, seq: 2 },
-    { speaker: 'me', lang: 'uk', text: 'Як', final: false, seq: 3 },
-    { speaker: 'me', lang: 'uk', text: 'Як', final: true, seq: 4 },
+    { speaker: 'en', lang: 'uk', text: 'Привіт,', final: false, seq: 1 },
+    { speaker: 'en', lang: 'uk', text: 'Привіт, друже.', final: true, seq: 2 },
+    { speaker: 'en', lang: 'uk', text: 'Як', final: false, seq: 3 },
+    { speaker: 'en', lang: 'uk', text: 'Як', final: true, seq: 4 },
   ]);
 });
 
@@ -197,4 +198,22 @@ test('meter matches the worst case, about US$4.40 an hour', () => {
   for (let second = 0; second < 7200; second++) meter.addUsage(usage);
   assert.equal(meter.formatTime(), '60:00');
   assert.ok(Math.abs(meter.estimatedCost - 4.41) < 0.001);
+});
+
+test('texts: both languages say the same things, and the page asks only for those', () => {
+  assert.deepEqual(Object.keys(TEXTS.uk), Object.keys(TEXTS.en));
+  const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  const code = readFileSync(new URL('../docs/js/app.js', import.meta.url), 'utf8');
+  const inPage = page.matchAll(/data-(?:text|label|other-text)="([^"]+)"/g);
+  const inCode = code.matchAll(/\btext\('([^']+)'/g);
+  for (const [, key] of [...inPage, ...inCode]) assert.ok(key in TEXTS.en, `no text for ${key}`);
+  for (const key of Object.keys(TEXTS.en)) {
+    const placeholders = words => (words.match(/\{\w+\}/g) ?? []).sort();
+    assert.deepEqual(placeholders(TEXTS.uk[key]), placeholders(TEXTS.en[key]), key);
+  }
+});
+
+test('texts: fills in values, and passes on words it does not know', () => {
+  assert.equal(text('spent', { amount: 'US$1.00' }, 'en'), 'About US$1.00 used so far.');
+  assert.equal(text('API key not valid.', {}, 'uk'), 'API key not valid.');
 });
