@@ -87,7 +87,7 @@ export const HANDOFF_MAX_DRAIN_MS = 4000;
 // ---------- Own-phones mode ----------
 
 // The relay that passes captions between the iPad and the phones. Its code is in relay/.
-const RELAY_URL = 'wss://relay.invalid';
+const RELAY_URL = 'wss://live-translation-relay.live-translation-relay.workers.dev';
 const LOCAL_RELAY_URL = 'ws://127.0.0.1:8770'; // npm run dev, in relay/
 
 export function getRelayUrl() {
