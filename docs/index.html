@@ -50,6 +50,7 @@
   </label>
   <p id="spent" class="spent"></p>
   <button id="new-conversation" type="button" data-text="newConversation"></button>
+  <button id="change-pin" type="button" class="quiet"></button>
   <button id="forget-key" type="button" class="quiet" data-text="removeKey"></button>
 </main>
 
@@ -158,6 +159,19 @@
     </div>
   </div>
 </main>
+
+<!-- Over any other screen. Not a password field, so that Safari does not offer to save it. -->
+<div id="pin" role="dialog" aria-modal="true" aria-labelledby="pin-title" hidden>
+  <form id="pin-form" class="page">
+    <h1 id="pin-title"></h1>
+    <p id="pin-body"></p>
+    <input id="pin-input" type="text" inputmode="numeric" maxlength="8" autocomplete="off" data-label="pinLabel">
+    <p id="pin-problem" class="warning" role="alert"></p>
+    <button type="submit" data-text="pinOk"></button>
+    <button id="pin-remove" type="button" class="quiet" data-text="pinRemove" hidden></button>
+    <button id="pin-cancel" type="button" class="quiet" data-text="pinCancel"></button>
+  </form>
+</div>
 
 </body>
 </html>

@@ -10,6 +10,7 @@ import { Meter } from '../docs/js/meter.js';
 import { SpendLimit } from '../docs/js/spendLimit.js';
 import { MicFinder } from '../docs/js/micCheck.js';
 import { takeLastWords } from '../docs/js/heardText.js';
+import { OwnerLock } from '../docs/js/ownerLock.js';
 import { TEXTS, text } from '../docs/js/texts.js';
 import { SwapDetector } from '../docs/js/swapDetector.js';
 import { SilenceGate } from '../docs/js/silenceGate.js';
@@ -206,6 +207,8 @@ test('texts: both languages say the same things, and the page asks only for thos
   const code = readFileSync(new URL('../docs/js/app.js', import.meta.url), 'utf8');
   const inPage = page.matchAll(/data-(?:text|label|other-text)="([^"]+)"/g);
   const inCode = code.matchAll(/\btext\('([^']+)'/g);
+  const pins = readFileSync(new URL('../docs/js/pinScreen.js', import.meta.url), 'utf8');
+  for (const [, key] of pins.matchAll(/'(pin[A-Z]\w+)'/g)) assert.ok(key in TEXTS.en, key);
   for (const [, key] of [...inPage, ...inCode]) assert.ok(key in TEXTS.en, `no text for ${key}`);
   for (const key of Object.keys(TEXTS.en)) {
     const placeholders = words => (words.match(/\{\w+\}/g) ?? []).sort();
@@ -216,4 +219,35 @@ test('texts: both languages say the same things, and the page asks only for thos
 test('texts: fills in values, and passes on words it does not know', () => {
   assert.equal(text('spent', { amount: 'US$1.00' }, 'en'), 'About US$1.00 used so far.');
   assert.equal(text('API key not valid.', {}, 'uk'), 'API key not valid.');
+});
+
+test('owner PIN: checks, hides the digits, and waits after five wrong tries', async t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const stored = new Map();
+  const fakeStorage = {
+    getItem: key => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+    removeItem: key => stored.delete(key),
+  };
+  Object.defineProperty(globalThis, 'localStorage', { value: fakeStorage, configurable: true });
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  try {
+    const lock = new OwnerLock();
+    assert.equal(lock.hasPin, false);
+    await lock.setPin('4821');
+    assert.equal(lock.hasPin, true);
+    assert.ok(![...stored.values()].join().includes('"4821"'));
+    assert.equal(await lock.check('4821'), true);
+    for (let i = 0; i < 5; i += 1) assert.equal(await lock.check('0000'), false);
+    assert.equal(await lock.check('4821'), false, 'must wait');
+    t.mock.timers.tick(30001);
+    assert.equal(await lock.check('4821'), true);
+    lock.removePin();
+    assert.equal(lock.hasPin, false);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  }
+  assert.deepEqual(['123', '1234', '12345678', '123456789', '12a4'].map(OwnerLock.isValid),
+    [false, true, true, false, false]);
 });

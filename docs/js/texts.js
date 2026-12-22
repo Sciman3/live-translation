@@ -81,6 +81,25 @@ export const TEXTS = {
     micDisconnected: 'The microphone was disconnected.',
     micNotBack: 'The microphone did not come back.',
     pageReloaded: 'The page was reloaded. Tap to carry on.',
+    limitRaised: 'More spending is allowed. Tap to carry on.',
+    pinSet: 'Set an owner PIN',
+    pinChange: 'Change owner PIN',
+    pinLabel: 'PIN',
+    pinOk: 'OK',
+    pinCancel: 'Cancel',
+    pinRemove: 'Remove PIN',
+    pinAskTitle: 'Owner PIN',
+    pinAskBody: 'Only the owner of this device can do this. Ask them to enter the PIN.',
+    pinNewTitle: 'Choose an owner PIN',
+    pinNewBody:
+      'Use 4 to 8 digits. It will be needed to change the spending limit, continue past it, ' +
+      'or remove the key.',
+    pinRepeatTitle: 'Enter the PIN again',
+    pinRepeatBody: 'If you forget it, clear this site’s data in Safari and add your key again.',
+    pinWrong: 'That is not the PIN. Try again.',
+    pinWait: 'Too many wrong tries. Wait 30 seconds.',
+    pinInvalid: 'Use 4 to 8 digits.',
+    pinDifferent: 'The two PINs were different. Choose again.',
   },
   uk: {
     otherLanguage: 'English',
@@ -159,6 +178,27 @@ export const TEXTS = {
     micDisconnected: 'Мікрофон від’єднався.',
     micNotBack: 'Мікрофон не відновив роботу.',
     pageReloaded: 'Сторінку перезавантажено. Торкніться, щоб продовжити.',
+    limitRaised: 'Додаткові витрати дозволено. Торкніться, щоб продовжити.',
+    pinSet: 'Встановити PIN-код власника',
+    pinChange: 'Змінити PIN-код власника',
+    pinLabel: 'PIN-код',
+    pinOk: 'OK',
+    pinCancel: 'Скасувати',
+    pinRemove: 'Видалити PIN-код',
+    pinAskTitle: 'PIN-код власника',
+    pinAskBody:
+      'Це може зробити лише власник цього пристрою. Попросіть його ввести PIN-код.',
+    pinNewTitle: 'Виберіть PIN-код власника',
+    pinNewBody:
+      'Від 4 до 8 цифр. Він знадобиться, щоб змінити ліміт витрат, продовжити після його ' +
+      'досягнення або видалити ключ.',
+    pinRepeatTitle: 'Введіть PIN-код ще раз',
+    pinRepeatBody:
+      'Якщо забудете його, видаліть дані цього сайту в Safari й додайте ключ знову.',
+    pinWrong: 'Неправильний PIN-код. Спробуйте ще раз.',
+    pinWait: 'Забагато неправильних спроб. Зачекайте 30 секунд.',
+    pinInvalid: 'Введіть від 4 до 8 цифр.',
+    pinDifferent: 'PIN-коди не збігаються. Виберіть знову.',
   },
 };
 

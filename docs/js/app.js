@@ -6,6 +6,8 @@ import { forgetKey, getSavedKey, isUsingFakeServer, saveKey } from './credential
 import { Meter } from './meter.js';
 import { MicCheck } from './micCheck.js';
 import { NoisePanel } from './noisePanel.js';
+import { OwnerLock } from './ownerLock.js';
+import { PinScreen } from './pinScreen.js';
 import { SpendLimit } from './spendLimit.js';
 import { TableView } from './tableView.js';
 import { getHolder, loadHolder, saveHolder, showTexts, text } from './texts.js';
@@ -36,6 +38,8 @@ const micCheck = new MicCheck();
 const noisePanel = new NoisePanel(thresholdDb => { conversation.gate.thresholdDb = thresholdDb; });
 conversation.areMicsSwapped = localStorage.getItem(STORAGE_KEYS.areMicsSwapped) === 'yes';
 const spending = new SpendLimit();
+const ownerLock = new OwnerLock();
+const pinScreen = new PinScreen(ownerLock);
 spending.follow(conversation.meter);
 let savedLines = [];
 let hiddenAt = null;
@@ -65,6 +69,11 @@ function showHome() {
   spending.resetIfStale();
   byId('spend-limit').value = String(spending.limit);
   showSpent();
+  showPinButton();
+}
+
+function showPinButton() {
+  byId('change-pin').textContent = text(ownerLock.hasPin ? 'pinChange' : 'pinSet');
 }
 
 function showSpent() {
@@ -85,6 +94,7 @@ function showHolder() {
   byId('table').dataset.holder = getHolder();
   noisePanel.apply();
   showSpent();
+  showPinButton();
   showStatus();
   if (pausedProblem) showPausedTexts();
 }
@@ -190,9 +200,29 @@ function describeMicError(error) {
 }
 
 /** Resume button. At the spending limit it also allows the same amount again. */
-function resumeConversation() {
-  if (spending.isReached) spending.extend();
-  startConversation();
+async function resumeConversation() {
+  if (!spending.isReached) {
+    startConversation();
+    return;
+  }
+  if (!ownerLock.hasPin) {
+    spending.extend();
+    startConversation();
+    return;
+  }
+  if (!(await pinScreen.unlock())) return;
+  spending.extend();
+  // Safari may refuse to start audio this long after the tap, so Resume needs a new one
+  showPaused({ kind: 'limit', detail: 'limitRaised' });
+}
+
+async function changeSpendLimit() {
+  const select = byId('spend-limit');
+  const chosen = Number(select.value);
+  select.value = String(spending.limit); // until allowed
+  if (!(await pinScreen.unlock())) return;
+  spending.setLimit(chosen);
+  select.value = String(spending.limit);
 }
 
 function showPaused(problem) {
@@ -373,11 +403,13 @@ byId('key-form').addEventListener('submit', event => {
   input.value = '';
   showHome();
 });
-byId('forget-key').addEventListener('click', () => {
+byId('forget-key').addEventListener('click', async () => {
+  if (!(await pinScreen.unlock())) return;
   forgetKey();
   showHome();
 });
-byId('change-key').addEventListener('click', () => {
+byId('change-key').addEventListener('click', async () => {
+  if (!(await pinScreen.unlock())) return;
   forgetKey();
   endConversation();
 });
@@ -396,8 +428,10 @@ byId('mic-cancel').addEventListener('click', cancelStart);
 byId('consent-no').addEventListener('click', cancelStart);
 byId('consent-yes').addEventListener('click', startConversation);
 byId('resume').addEventListener('click', resumeConversation);
-byId('spend-limit').addEventListener('change', event => {
-  spending.setLimit(Number(event.target.value));
+byId('spend-limit').addEventListener('change', changeSpendLimit);
+byId('change-pin').addEventListener('click', async () => {
+  await pinScreen.change();
+  showPinButton();
 });
 byId('swap-mics').addEventListener('click', () => setMicsSwapped(!conversation.areMicsSwapped));
 byId('noise-open').addEventListener('click', () => setMicsOpen(byId('noise').hidden));

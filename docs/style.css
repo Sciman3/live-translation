@@ -124,6 +124,22 @@ button:disabled { opacity: 0.4; }
 .gloss h2 { font-size: 1.1875rem; line-height: 1.25; }
 .page .gloss p { font-size: 1rem; line-height: 1.4; }
 
+/* ---------- Owner PIN ---------- */
+
+#pin { position: fixed; inset: 0; z-index: 2; overflow-y: auto; background: var(--deep); }
+#pin .page { justify-content: flex-start; } /* clear of the keyboard */
+#pin-input {
+  width: 100%;
+  min-height: 64px;
+  border: 2px solid var(--mist);
+  background: var(--foam);
+  color: var(--ink);
+  font-size: 1.75rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+  -webkit-text-security: disc;
+}
+
 /* ---------- Table mode ---------- */
 
 #table {

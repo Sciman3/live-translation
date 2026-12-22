@@ -36,6 +36,8 @@ Each conversation starts by asking which mic is for English. During a conversati
 
 Small text beside the middle strip shows each speaker what was heard from their own mic, untranslated, so they can spot mistakes.
 
+**Owner PIN:** optional, set on the home screen. It is then needed to change the spending limit, continue past it, or remove the key. It deters casual changes and is not strong security. If you forget it, clear the site's data in Safari and add your key again.
+
 To save money, a silent mic stops sending after 3 s and its session closes after 20 s. The home screen sets a spending limit. Both are in `docs/js/config.js`.
 
 On the iPhone, share the page server over HTTPS on your tailnet. Port 8443 leaves the existing mapping on 443 alone:

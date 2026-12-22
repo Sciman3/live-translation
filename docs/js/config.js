@@ -91,4 +91,5 @@ export const STORAGE_KEYS = {
   spending: 'liveTranslation.spending',
   areMicsSwapped: 'liveTranslation.areMicsSwapped',
   noiseGate: 'liveTranslation.noiseGate',
+  ownerPin: 'liveTranslation.ownerPin',
 };
