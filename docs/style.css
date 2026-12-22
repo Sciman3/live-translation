@@ -58,6 +58,10 @@ button.quiet {
   color: var(--foam);
   font-size: 1.0625rem;
 }
+/* Two choices, one of them on */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 18px; background: var(--ink); }
+.modes button { min-height: 48px; padding: 0 8px; background: none; color: var(--foam); font-size: 1.0625rem; }
+.modes button[aria-pressed="true"] { background: var(--foam); color: var(--ink); }
 .speaks-choice { min-height: 112px; font-size: 1.875rem; }
 #consent-yes { padding: 12px 24px; }
 #consent-yes span, #consent-yes small { display: block; }

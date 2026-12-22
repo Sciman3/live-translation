@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- May only load its own files, and talk to Google and the relay.
+     The 127.0.0.1 entries are for testing on the Mac. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' wss://generativelanguage.googleapis.com wss://relay.invalid ws://127.0.0.1:8770 ws://127.0.0.1:8765; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Translate">
+<meta name="theme-color" content="#0e3a44">
+<title>Live translation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="phones.css">
+<script type="module" src="js/phonePage.js"></script>
+</head>
+<body>
+
+<!-- What people open by scanning the code. It never sees the Gemini key. -->
+<main id="no-code" class="page" hidden>
+  <h1 lang="uk">Відскануйте код на спільному екрані</h1>
+  <h1 lang="en">Scan the code on the shared screen</h1>
+</main>
+
+<main id="speaks" class="page" hidden>
+  <h1 lang="uk">Якою мовою ви розмовляєте?</h1>
+  <h1 lang="en">Which language do you speak?</h1>
+  <button id="speaks-uk" type="button" class="speaks-choice" lang="uk">Українська</button>
+  <button id="speaks-en" type="button" class="speaks-choice" lang="en">English</button>
+</main>
+
+<main id="details" class="page" hidden>
+  <h1 data-text="joinTitle"></h1>
+  <form id="join-form">
+    <label for="name" data-text="nameLabel"></label>
+    <input id="name" type="text" maxlength="24" autocomplete="given-name" autocapitalize="words" spellcheck="false" required>
+    <p data-text="joinBody"></p>
+    <p id="join-warning" class="warning" role="alert"></p>
+    <button id="join" type="submit" data-text="joinYes"></button>
+  </form>
+  <button id="change-language" type="button" class="quiet" data-text="changeLanguage"></button>
+</main>
+
+<main id="talk" hidden>
+  <div class="strip">
+    <strong id="own-name"></strong>
+    <span id="notice" role="status"></span>
+    <button id="settings-open" type="button" data-text="settings" aria-expanded="false" aria-controls="settings"></button>
+    <button id="leave" type="button" data-text="leave"></button>
+  </div>
+  <div id="lines" class="lines named" aria-live="polite"></div>
+  <p class="said is-empty"><span data-text="youSaid"></span> <span id="said"></span></p>
+  <div class="talk-controls">
+    <span class="track"><i id="level"></i><b id="level-line"></b></span>
+    <section id="settings" hidden>
+      <input id="margin" type="range" step="1" data-label="ignoreLevel">
+      <p data-text="ignoreHelp"></p>
+      <label class="noise-row">
+        <span data-text="reduceNoise"></span>
+        <input id="reduce-noise" type="checkbox">
+      </label>
+    </section>
+    <div class="modes" role="group">
+      <button id="mode-free" type="button" data-text="handsFree"></button>
+      <button id="mode-hold" type="button" data-text="holdToTalk"></button>
+    </div>
+    <button id="talk-button" type="button"></button>
+  </div>
+</main>
+
+<main id="message" class="page" hidden>
+  <h1 id="message-title"></h1>
+  <p id="message-body"></p>
+  <button id="message-button" type="button" hidden></button>
+</main>
+
+</body>
+</html>

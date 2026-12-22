@@ -4,9 +4,11 @@
 // their half of the table is the upright one. Either person can be the holder.
 
 import { STORAGE_KEYS } from './config.js';
+import { PHONE_TEXTS } from './phoneTexts.js';
 
 export const TEXTS = {
   en: {
+    ...PHONE_TEXTS.en,
     otherLanguage: 'Українська',
     otherLanguageShort: 'УКР',
     setupTitle: 'Add your Gemini key',
@@ -102,6 +104,7 @@ export const TEXTS = {
     pinDifferent: 'The two PINs were different. Choose again.',
   },
   uk: {
+    ...PHONE_TEXTS.uk,
     otherLanguage: 'English',
     otherLanguageShort: 'ENG',
     setupTitle: 'Додайте свій ключ Gemini',

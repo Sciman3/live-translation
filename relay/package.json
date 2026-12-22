@@ -1,0 +1,12 @@
+{
+  "name": "live-translation-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8770",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}

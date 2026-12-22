@@ -39,7 +39,7 @@ function isRefusal({ code, reason }) {
   return REFUSED_CODES.includes(code) || ACCOUNT_PROBLEM.test(reason);
 }
 
-function buildSetup(target) {
+export function buildSetup(target) {
   return {
     setup: {
       model: `models/${MODEL}`,
@@ -70,9 +70,11 @@ export class LiveSession {
    * @param {() => void} handlers.onStateChange `isReady` changed
    * @param {(reason: string) => void} handlers.onRefused Gemini rejected the key or setup
    * @param {(usage: object) => void} handlers.onUsage tokens used since the last report
+   * @param {(target: string) => Promise<string>} getUrl address for one new session
    */
-  constructor(target, handlers) {
+  constructor(target, handlers, getUrl = getConnectionUrl) {
     this.target = target;
+    this.getUrl = getUrl;
     this.handlers = handlers;
     this.socket = null; // the session in use
     this.pendingSocket = null; // a new session that is not ready yet
@@ -162,7 +164,7 @@ export class LiveSession {
     this.pendingSocket = placeholder;
     let url;
     try {
-      url = await getConnectionUrl(this.target);
+      url = await this.getUrl(this.target);
     } catch {
       if (this.pendingSocket === placeholder) {
         this.pendingSocket = null;

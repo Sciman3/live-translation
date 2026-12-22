@@ -15,8 +15,12 @@ export class MicCapture {
    * @param {(chunk: {pcm: ArrayBuffer[], levelsDb: number[], isIdentical: boolean}) => void}
    *   handlers.onChunk called every 100 ms
    * @param {() => void} handlers.onLost called when the mic is unplugged or taken away
+   * @param {boolean} usesReceiver false for a phone's own mic
    */
-  constructor({ onChunk, onLost }) {
+  constructor({ onChunk, onLost }, usesReceiver = true) {
+    this.usesReceiver = usesReceiver;
+    /** The phone's own voice processing. It would spoil the levels of the clip-on mics. */
+    this.reducesNoise = false;
     this.onChunk = onChunk;
     this.onLost = onLost;
     this.context = null;
@@ -59,7 +63,7 @@ export class MicCapture {
     let track = stream.getAudioTracks()[0];
 
     // If another mic was picked but the receiver is plugged in, switch to the receiver
-    if (!RECEIVER_LABEL_PATTERN.test(track.label)) {
+    if (this.usesReceiver && !RECEIVER_LABEL_PATTERN.test(track.label)) {
       const devices = await navigator.mediaDevices.enumerateDevices();
       const receiver = devices.find(
         device => device.kind === 'audioinput' && RECEIVER_LABEL_PATTERN.test(device.label),
@@ -79,10 +83,11 @@ export class MicCapture {
 
   requestStream(deviceId) {
     const audio = {
-      channelCount: { ideal: 2 },
-      echoCancellation: false,
-      noiseSuppression: false,
-      autoGainControl: false,
+      channelCount: { ideal: this.usesReceiver ? 2 : 1 },
+      // Safari turns its noise reduction on together with echo cancellation
+      echoCancellation: this.reducesNoise,
+      noiseSuppression: this.reducesNoise,
+      autoGainControl: this.reducesNoise,
     };
     if (deviceId) audio.deviceId = { exact: deviceId };
     return navigator.mediaDevices.getUserMedia({ audio });

@@ -1,0 +1,12 @@
+{
+  // The caption relay for own-phones mode. It stores nothing and cannot read what it passes on.
+  "name": "live-translation-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  // The free plan only allows the SQLite kind. Nothing is written to it.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "vars": { "ALLOWED_ORIGINS": "https://sciman3.github.io,http://localhost:8766,http://127.0.0.1:8766" },
+  // Request logs would hold room ids and IP addresses
+  "observability": { "enabled": false }
+}

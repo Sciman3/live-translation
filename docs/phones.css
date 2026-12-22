@@ -1,0 +1,122 @@
+/* Own-phones mode. Adds to style.css, which holds the colours, buttons and the table. */
+
+/* ---------- Lines with names ---------- */
+
+.lines.named { font-size: clamp(1.375rem, 6vw, 2.25rem); }
+.named p b { margin-right: 0.35em; font-weight: 700; }
+.named p b:empty { display: none; }
+/* One colour each, picked to stand out on the dark half and on the pale one */
+.named [data-person="1"] b { color: var(--person-1); }
+.named [data-person="2"] b { color: var(--person-2); }
+.named [data-person="3"] b { color: var(--person-3); }
+.named [data-person="4"] b { color: var(--person-4); }
+.named [data-person="5"] b { color: var(--person-5); }
+.named [data-person="6"] b { color: var(--person-6); }
+body {
+  --person-1: #f5b82e; --person-2: #8fd3ff; --person-3: #ffb3a0;
+  --person-4: #b8e986; --person-5: #dcb8ff; --person-6: #7fe0d0;
+}
+.on-pale, #table .half {
+  --person-1: #7d5200; --person-2: #00538f; --person-3: #a02e17;
+  --person-4: #3a6300; --person-5: #672c9c; --person-6: #005f56;
+}
+#table[data-holder="en"] .half[data-reader="en"],
+#table[data-holder="uk"] .half[data-reader="uk"] {
+  --person-1: #f5b82e; --person-2: #8fd3ff; --person-3: #ffb3a0;
+  --person-4: #b8e986; --person-5: #dcb8ff; --person-6: #7fe0d0;
+}
+
+/* ---------- Shared screen ---------- */
+
+/* Standing: everyone reads from the same side, one column per language */
+#table[data-view="standing"] {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+#table[data-view="standing"] .strip { grid-area: 2 / 1 / auto / span 2; padding-bottom: env(safe-area-inset-bottom); }
+#table[data-view="standing"] .half { transform: none; padding-top: env(safe-area-inset-top); }
+#table[data-view="standing"] .half[data-reader] { grid-area: 1 / 2; }
+#table[data-view="standing"][data-holder="en"] .half[data-reader="en"],
+#table[data-view="standing"][data-holder="uk"] .half[data-reader="uk"] { grid-area: 1 / 1; }
+#table[data-view="standing"] .half[data-reader] .lines { padding-bottom: 20px; }
+#table[data-view="standing"] .near-panel { grid-area: 1 / 1 / auto / span 2; justify-content: flex-end; }
+#table[data-view="standing"] .paused-note { transform: none; }
+#cost + #notice { order: 1; }
+#view { margin-left: auto; }
+.strip .language-switch { margin-left: -10px; }
+#new-room { min-height: 72px; font-size: 1.5rem; }
+
+#invite {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px 56px;
+  padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  background: var(--deep);
+}
+.invite-code { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.invite-code h1 { font-size: clamp(1.5rem, 4vmin, 2.5rem); line-height: 1.15; }
+#qr { width: min(78vw, 52vh, 480px); height: auto; margin-top: 10px; border-radius: 18px; image-rendering: pixelated; }
+.invite-people { display: flex; flex-direction: column; gap: 16px; width: min(100%, 24rem); font-size: 1.1875rem; }
+.invite-people .language-switch { align-self: flex-end; min-height: 44px; padding: 0 16px; font-size: 1rem; }
+#people { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#people:empty { display: none; }
+#people li { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+#people b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#people small { color: var(--mist); font-size: 0.9375rem; }
+#people button { min-height: 44px; margin-left: auto; padding: 0 4px; font-size: 1rem; }
+.invite-people .warning { color: var(--marigold); font-weight: 600; }
+.invite-people .warning:empty { display: none; }
+
+/* ---------- Phones ---------- */
+
+#join-form { display: grid; gap: 14px; }
+#join-form label { font-weight: 600; }
+#name {
+  width: 100%;
+  min-height: 60px;
+  padding: 0 16px;
+  border: 2px solid var(--mist);
+  background: var(--foam);
+  color: var(--ink);
+  font-size: 1.375rem;
+}
+#talk {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+#talk .strip { grid-area: 1 / 1; padding-top: env(safe-area-inset-top); }
+#talk #settings-open { margin-left: auto; }
+#own-name { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#talk .own { opacity: 0.72; font-size: 0.7em; font-weight: 500; }
+.talk-controls {
+  display: grid;
+  gap: 12px;
+  padding: 12px 20px calc(env(safe-area-inset-bottom) + 16px);
+  background: var(--ink);
+}
+.talk-controls .track { position: relative; width: 100%; height: 14px; }
+#level-line { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--foam); }
+#settings { display: grid; gap: 6px; }
+#settings p { font-size: 1rem; line-height: 1.35; }
+#margin { --thumb: 34px; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; }
+#margin::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--mist); }
+#margin::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -14px; border-radius: 50%; background: var(--foam); }
+#reduce-noise { width: 28px; height: 28px; margin: 0; accent-color: var(--marigold); }
+.talk-controls .modes { background: var(--deep); }
+#talk-button { min-height: 76px; font-size: 1.375rem; }
+#talk-button.is-hold { min-height: 120px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#talk-button.is-on { background: var(--foam); }
+
+@media (min-width: 700px) and (min-height: 700px) {
+  .lines.named { font-size: 5vmin; }
+  #table[data-view="standing"] .lines.named { font-size: 4vmin; }
+}

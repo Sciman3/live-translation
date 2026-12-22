@@ -1,0 +1,301 @@
+// The shared screen of own-phones mode: the code to join, the conversation, and the money.
+
+import { STORAGE_KEYS } from './config.js';
+import { getSavedKey, isUsingFakeServer } from './credentials.js';
+import { GroupView } from './groupView.js';
+import { HostRoom } from './hostRoom.js';
+import { nameFor } from './names.js';
+import { OwnerLock } from './ownerLock.js';
+import { PinScreen } from './pinScreen.js';
+import { toJoinCode } from './roomCode.js';
+import { SpendLimit } from './spendLimit.js';
+import { getHolder, loadHolder, saveHolder, showTexts, text } from './texts.js';
+import qrcode from './vendor/qrcode.mjs';
+
+const CHECK_INTERVAL_MS = 1000;
+const QR_MODULE_PX = 8;
+const QR_QUIET_MODULES = 4; // blank edge that scanners need
+const STATE_TEXTS = { open: 'stateOpen', muted: 'stateMuted', hold: 'stateHold', away: 'stateAway' };
+const READERS = ['en', 'uk'];
+
+const byId = id => document.getElementById(id);
+
+const views = READERS.map(reader => new GroupView(byId(`lines-for-${reader}`), reader));
+const spending = new SpendLimit();
+const pinScreen = new PinScreen(new OwnerLock());
+let pausedProblem = null; // what the paused screen is about, while it shows
+let hasStartedShowing = false; // the code gave way to the conversation once
+let wakeLock = null;
+
+const room = new HostRoom({
+  onPeople: showPeople,
+  onLine: showLine,
+  onStatus: showStatus,
+  onProblem: detail => pause({ title: 'passProblem', detail }),
+  onReplaced: () => pause({ title: 'pausedTitle', detail: 'replacedDetail' }),
+});
+
+// ---------- The code to join ----------
+
+/** @returns {string} what a phone opens after scanning */
+function getJoinUrl() {
+  const url = new URL('join.html', location.href);
+  url.search = isUsingFakeServer() ? '?fake' : '';
+  url.hash = toJoinCode(room.room);
+  return url.href;
+}
+
+function drawCode() {
+  const code = qrcode(0, 'M'); // 0: as small as the text allows
+  code.addData(getJoinUrl());
+  code.make();
+  const count = code.getModuleCount();
+  const canvas = byId('qr');
+  canvas.width = canvas.height = (count + 2 * QR_QUIET_MODULES) * QR_MODULE_PX;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = '#000000';
+  for (let row = 0; row < count; row += 1) {
+    for (let column = 0; column < count; column += 1) {
+      if (!code.isDark(row, column)) continue;
+      const x = (column + QR_QUIET_MODULES) * QR_MODULE_PX;
+      const y = (row + QR_QUIET_MODULES) * QR_MODULE_PX;
+      context.fillRect(x, y, QR_MODULE_PX, QR_MODULE_PX);
+    }
+  }
+}
+
+function setInviteOpen(isOpen) {
+  byId('invite').hidden = !isOpen;
+  if (!isOpen) hasStartedShowing = true;
+}
+
+// ---------- People ----------
+
+function showPeople() {
+  drawCode(); // it changes when someone is removed
+  const items = room.people.map(createPersonItem);
+  byId('people').replaceChildren(...items);
+  byId('nobody').hidden = items.length > 0;
+  byId('show-conversation').disabled = items.length === 0;
+  byId('people-open').textContent = `${text('addPeople')} ${items.length}`;
+  for (const view of views) view.setPeople(room.people);
+  showStatus();
+}
+
+function createPersonItem({ id, name, lang, state }) {
+  const item = document.createElement('li');
+  const label = document.createElement('b');
+  const detail = document.createElement('small');
+  const remove = document.createElement('button');
+  const shownName = nameFor(getHolder(), name);
+  label.textContent = shownName;
+  detail.textContent = `${text(lang)}, ${text(STATE_TEXTS[state] ?? 'stateOpen')}`;
+  remove.type = 'button';
+  remove.className = 'quiet';
+  remove.textContent = text('remove');
+  remove.setAttribute('aria-label', text('removeName', { name: shownName }));
+  remove.addEventListener('click', () => room.remove(id));
+  item.append(label, detail, remove);
+  return item;
+}
+
+// ---------- The conversation ----------
+
+function showLine(line) {
+  for (const view of views) view.show(line);
+  // Two people are here and talking: they no longer need the code in front of them
+  if (!hasStartedShowing && room.people.length > 1) setInviteOpen(false);
+}
+
+function setView(view) {
+  localStorage.setItem(STORAGE_KEYS.roomView, view);
+  byId('table').dataset.view = view;
+  byId('view').textContent = text(view === 'flat' ? 'viewStanding' : 'viewFlat');
+  showLatestLines();
+}
+
+/** After the halves change size. */
+function showLatestLines() {
+  for (const groupView of views) groupView.showLatest();
+}
+
+function getView() {
+  return localStorage.getItem(STORAGE_KEYS.roomView) === 'flat' ? 'flat' : 'standing';
+}
+
+function showHolder() {
+  showTexts();
+  byId('table').dataset.holder = getHolder();
+  setView(getView());
+  showPeople();
+  if (pausedProblem) showPausedTexts();
+}
+
+function showStatus() {
+  const notice = room.isConnected || room.isPaused ? '' : text('connecting');
+  byId('notice').textContent = notice;
+  byId('invite-notice').textContent = notice;
+  byId('cost').textContent = room.meter.formatCost();
+}
+
+// ---------- Spending and pausing ----------
+
+function formatAmount(amount) {
+  return `US$${amount.toFixed(2)}`;
+}
+
+function checkSpending() {
+  if (pausedProblem || room.people.length === 0) return;
+  spending.update();
+  spending.save();
+  room.save();
+  showStatus();
+  if (spending.isReached) pause({ title: 'limitTitle', detail: '' });
+}
+
+/** Phones stop using Gemini when they hear of it, or when they stop hearing from here. */
+function pause(problem) {
+  pausedProblem = problem;
+  room.setPaused(true);
+  setFinishOpen(false);
+  setInviteOpen(false);
+  showPausedTexts();
+  byId('paused').hidden = false;
+}
+
+function showPausedTexts() {
+  let { title, detail } = pausedProblem;
+  title = text(title);
+  detail = text(detail);
+  if (spending.isReached) {
+    title = text('limitTitle');
+    detail = text('limitDetail', {
+      spent: formatAmount(spending.spent),
+      limit: formatAmount(spending.limit),
+    });
+  }
+  byId('paused-title').textContent = title;
+  byId('paused-detail').textContent = detail;
+  byId('resume').textContent = text(spending.isReached ? 'continue' : 'resume');
+}
+
+async function resume() {
+  if (spending.isReached) {
+    if (!(await pinScreen.unlock())) return;
+    spending.extend();
+  }
+  if (pausedProblem.detail === 'replacedDetail') {
+    location.reload(); // takes the room back from the other tab
+    return;
+  }
+  pausedProblem = null;
+  byId('paused').hidden = true;
+  room.setPaused(false);
+  showStatus();
+  keepScreenOn();
+}
+
+// ---------- Ending ----------
+
+function setFinishOpen(isOpen) {
+  byId('finish').hidden = !isOpen;
+  byId('end').setAttribute('aria-expanded', String(isOpen));
+}
+
+async function closeRoom() {
+  spending.update();
+  spending.save();
+  await room.close();
+  for (const view of views) view.clear();
+}
+
+async function goHome() {
+  await closeRoom();
+  location.href = `./${location.search}`;
+}
+
+async function startNewRoom() {
+  await closeRoom();
+  setFinishOpen(false);
+  await openRoom();
+}
+
+async function openRoom() {
+  hasStartedShowing = false;
+  await room.open();
+  spending.resetIfStale();
+  spending.follow(room.meter);
+  showPeople();
+  setInviteOpen(true);
+  if (spending.isReached) pause({ title: 'limitTitle', detail: '' });
+}
+
+// ---------- Screen lock ----------
+
+async function keepScreenOn() {
+  if (!('wakeLock' in navigator) || document.hidden) return;
+  try {
+    await wakeLock?.release();
+    wakeLock = await navigator.wakeLock.request('screen');
+  } catch {
+    wakeLock = null; // refused, for example in Low Power Mode
+  }
+}
+
+function handleVisibilityChange() {
+  if (document.hidden) {
+    room.save();
+    return;
+  }
+  keepScreenOn();
+  room.relay?.check();
+  room.sendState();
+}
+
+// ---------- Start ----------
+
+for (const button of document.querySelectorAll('.language-switch')) {
+  button.addEventListener('click', () => {
+    saveHolder(getHolder() === 'en' ? 'uk' : 'en');
+    showHolder();
+  });
+}
+byId('view').addEventListener('click', () => setView(getView() === 'flat' ? 'standing' : 'flat'));
+byId('people-open').addEventListener('click', () => setInviteOpen(true));
+byId('show-conversation').addEventListener('click', () => setInviteOpen(false));
+byId('close-room').addEventListener('click', goHome);
+byId('end').addEventListener('click', () => setFinishOpen(byId('finish').hidden));
+byId('keep-talking').addEventListener('click', () => setFinishOpen(false));
+byId('new-room').addEventListener('click', startNewRoom);
+byId('end-conversation').addEventListener('click', goHome);
+byId('end-paused').addEventListener('click', goHome);
+byId('resume').addEventListener('click', resume);
+// Safari may only allow the screen lock after a tap
+document.addEventListener('click', () => { if (!wakeLock) keepScreenOn(); });
+document.addEventListener('visibilitychange', handleVisibilityChange);
+window.addEventListener('resize', showLatestLines);
+
+async function begin() {
+  loadHolder();
+  if (!getSavedKey() && !isUsingFakeServer()) {
+    location.replace('./');
+    return;
+  }
+  if (room.restore()) {
+    spending.follow(room.meter);
+    showHolder();
+    for (const { line } of room.lines) for (const view of views) view.show(line);
+    setInviteOpen(room.people.length === 0);
+    // A pause for the limit, or for Google's refusal, still stands
+    if (room.isPaused) pause({ title: 'pausedTitle', detail: 'pageReloaded' });
+  } else {
+    await openRoom();
+    showHolder();
+  }
+  setInterval(checkSpending, CHECK_INTERVAL_MS);
+  keepScreenOn();
+}
+
+begin();

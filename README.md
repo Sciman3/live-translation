@@ -1,6 +1,6 @@
 # Live English ↔ Ukrainian conversation translator
 
-Two people, two clip-on mics, one phone or iPad between them. Each reads the other's words in their own language.
+Two people, two clip-on mics, one phone or iPad between them. Each reads the other's words in their own language. In a second mode, up to six people use their own phones as mics.
 
 Either person can run the app. It asks which language they speak, then shows its buttons and the near half of the screen in that language. A button switches language at any time. **End**, then **Next person**, clears the conversation and skips the mic step when the same person is still running the app.
 
@@ -46,10 +46,29 @@ On the iPhone, share the page server over HTTPS on your tailnet. Port 8443 leave
 
 Tests: `node --test tests/*.test.mjs`
 
+## Own-phones mode
+
+Choose **Own phones** on the home screen. The shared screen (`group.html`) shows a QR code. Each person scans it, picks a language, enters a name and talks into their own phone (`join.html`). Everyone reads the conversation in their own language, on the shared screen and on their phone. The clip-on mics stay the main mode and share none of its running parts.
+
+- **Voice** goes from each phone straight to Google. The phones never get the Gemini key, only short passes that the shared screen creates.
+- **Text, names and passes** go through a small relay on Cloudflare (`relay/`), encrypted with a key that is only in the QR code. The relay stores nothing.
+- **Spending** from all phones counts toward the same limit. Phones stop using Gemini when the shared screen pauses or disappears.
+- Removing someone changes the code. A new conversation needs everyone to scan again.
+
+Test on the Mac with a third terminal, and join from a second browser window:
+
+    cd relay && npm install && npm run dev
+
+Publish the relay on your own Cloudflare account (the free plan is enough). Put your site in `ALLOWED_ORIGINS` in `relay/wrangler.jsonc`, then:
+
+    cd relay && npx wrangler login && npm run deploy
+
+Put the address it prints in `RELAY_URL` in `docs/js/config.js` and in the security policy at the top of `group.html` and `join.html`.
+
 ## Phase 2 hooks
 
 | Later piece | Where it plugs in |
 | --- | --- |
-| Token server | `getConnectionUrl()` in `docs/js/credentials.js` |
-| Caption relay | `CaptionFeed.subscribe()` in `docs/js/captions.js`; events already use the plan's format |
+| Passes instead of the key | `createPass()` in `docs/js/passes.js` |
+| Caption relay | `docs/js/relayClient.js`, fed by `CaptionFeed.subscribe()` in `docs/js/captions.js` |
 | iPad modes, viewer | another view class beside `docs/js/tableView.js`, subscribed to the same feed |

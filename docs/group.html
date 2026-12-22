@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- May only load its own files, and talk to Google and the relay.
+     The 127.0.0.1 entries are for testing on the Mac. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com wss://relay.invalid ws://127.0.0.1:8770; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Translate">
+<meta name="theme-color" content="#0e3a44">
+<title>Live translation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="phones.css">
+<script type="module" src="js/hostPage.js"></script>
+</head>
+<body>
+
+<!-- The shared screen of own-phones mode: the code to join, then everybody's lines.
+     Words come from js/texts.js, as in index.html. -->
+<main id="table" data-view="standing">
+  <section class="half" data-reader="uk" lang="uk" aria-label="Українською">
+    <div id="lines-for-uk" class="lines named" aria-live="polite" data-empty="Тут з’явиться розмова українською."></div>
+  </section>
+  <section class="half" data-reader="en" lang="en" aria-label="In English">
+    <div id="lines-for-en" class="lines named" aria-live="polite" data-empty="The conversation appears here in English."></div>
+  </section>
+
+  <div class="strip">
+    <span id="cost">US$0.00</span>
+    <span id="notice" role="status"></span>
+    <button id="view" type="button"></button>
+    <button type="button" class="language-switch" data-text="otherLanguageShort" data-label="otherLanguage"></button>
+    <button id="people-open" type="button"></button>
+    <button id="end" type="button" data-text="end" aria-expanded="false" aria-controls="finish"></button>
+  </div>
+
+  <section id="finish" class="near-panel" aria-labelledby="finish-title" hidden>
+    <h2 id="finish-title" data-text="finishTitle"></h2>
+    <p data-text="finishPhonesBody"></p>
+    <button id="new-room" type="button" data-text="newRoom"></button>
+    <button id="end-conversation" type="button" class="outline" data-text="endConversation"></button>
+    <button id="keep-talking" type="button" class="quiet" data-text="keepTalking"></button>
+  </section>
+
+  <div id="paused" hidden>
+    <p class="paused-note" data-other-text="pausedNote"></p>
+    <div class="paused-panel" role="alertdialog" aria-labelledby="paused-title" aria-describedby="paused-detail">
+      <h2 id="paused-title"></h2>
+      <p id="paused-detail"></p>
+      <button id="resume" type="button"></button>
+      <button id="end-paused" type="button" class="quiet" data-text="endConversation"></button>
+      <button type="button" class="language-switch quiet" data-text="otherLanguage"></button>
+    </div>
+  </div>
+</main>
+
+<div id="invite" hidden>
+  <div class="invite-code">
+    <h1 lang="uk">Скануйте, щоб приєднатися</h1>
+    <h1 lang="en">Scan to join</h1>
+    <canvas id="qr" role="img" aria-label="QR code to join"></canvas>
+  </div>
+  <div class="invite-people">
+    <button type="button" class="language-switch outline" data-text="otherLanguage"></button>
+    <p id="nobody" data-text="nobodyYet"></p>
+    <ul id="people"></ul>
+    <p id="invite-notice" class="warning" role="status"></p>
+    <button id="show-conversation" type="button" data-text="showConversation"></button>
+    <button id="close-room" type="button" class="quiet" data-text="closeRoom"></button>
+  </div>
+</div>
+
+<!-- Over any other screen. Not a password field, so that Safari does not offer to save it. -->
+<div id="pin" role="dialog" aria-modal="true" aria-labelledby="pin-title" hidden>
+  <form id="pin-form" class="page">
+    <h1 id="pin-title"></h1>
+    <p id="pin-body"></p>
+    <input id="pin-input" type="text" inputmode="numeric" maxlength="8" autocomplete="off" data-label="pinLabel">
+    <p id="pin-problem" class="warning" role="alert"></p>
+    <button type="submit" data-text="pinOk"></button>
+    <button id="pin-remove" type="button" class="quiet" data-text="pinRemove" hidden></button>
+    <button id="pin-cancel" type="button" class="quiet" data-text="pinCancel"></button>
+  </form>
+</div>
+
+</body>
+</html>

@@ -45,6 +45,7 @@ let savedLines = [];
 let hiddenAt = null;
 let wakeLock = null;
 let pausedProblem = null; // what the paused screen is about, while it shows
+let usesPhones = false; // the switch on the home screen; the clip-on mics are the main mode
 let isNextPerson = false; // the language question follows a conversation on the same mics
 let saveTimer = null;
 
@@ -70,6 +71,24 @@ function showHome() {
   byId('spend-limit').value = String(spending.limit);
   showSpent();
   showPinButton();
+  showMode();
+}
+
+function setUsesPhones(isOn) {
+  usesPhones = isOn;
+  showMode();
+}
+
+function showMode() {
+  byId('mode-mics').setAttribute('aria-pressed', String(!usesPhones));
+  byId('mode-phones').setAttribute('aria-pressed', String(usesPhones));
+  byId('home-body').textContent = text(usesPhones ? 'phonesHomeBody' : 'homeBody');
+}
+
+/** The other mode has a page of its own, so that neither can get in the other's way. */
+function startNewConversation() {
+  if (usesPhones) location.href = `group.html${location.search}`;
+  else askLanguage(false);
 }
 
 function showPinButton() {
@@ -95,6 +114,7 @@ function showHolder() {
   noisePanel.apply();
   showSpent();
   showPinButton();
+  showMode();
   showStatus();
   if (pausedProblem) showPausedTexts();
 }
@@ -416,7 +436,9 @@ byId('change-key').addEventListener('click', async () => {
 for (const button of document.querySelectorAll('.language-switch')) {
   button.addEventListener('click', switchLanguage);
 }
-byId('new-conversation').addEventListener('click', () => askLanguage(false));
+byId('mode-mics').addEventListener('click', () => setUsesPhones(false));
+byId('mode-phones').addEventListener('click', () => setUsesPhones(true));
+byId('new-conversation').addEventListener('click', startNewConversation);
 byId('speaks-en').addEventListener('click', () => chooseLanguage('en'));
 byId('speaks-uk').addEventListener('click', () => chooseLanguage('uk'));
 byId('speaks-cancel').addEventListener('click', showHome);

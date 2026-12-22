@@ -36,7 +36,11 @@
 
 <main id="home" class="page" hidden>
   <h1 data-text="homeTitle"></h1>
-  <p data-text="homeBody"></p>
+  <div class="modes" role="group" data-label="modeLabel">
+    <button id="mode-mics" type="button" data-text="modeMics"></button>
+    <button id="mode-phones" type="button" data-text="modePhones"></button>
+  </div>
+  <p id="home-body"></p>
   <label class="limit-row" for="spend-limit">
     <span data-text="limitLabel"></span>
     <select id="spend-limit">

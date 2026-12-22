@@ -2,6 +2,12 @@
 
 export const MODEL = 'gemini-4-live-translate';
 
+// With a pass instead of the key
+export const PASS_API_URL =
+  'wss://generativelanguage.googleapis.com/ws/' +
+  'google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
+export const CREATE_PASS_URL = 'https://generativelanguage.googleapis.com/v1beta/auth_tokens';
+
 export const LIVE_API_URL =
   'wss://generativelanguage.googleapis.com/ws/' +
   'google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
@@ -78,6 +84,44 @@ export const HANDOFF_SAFETY_MS = 10000; // always switch at least this long befo
 export const HANDOFF_SILENT_DRAIN_MS = 1500;
 export const HANDOFF_MAX_DRAIN_MS = 4000;
 
+// ---------- Own-phones mode ----------
+
+// The relay that passes captions between the iPad and the phones. Its code is in relay/.
+const RELAY_URL = 'wss://relay.invalid';
+const LOCAL_RELAY_URL = 'ws://127.0.0.1:8770'; // npm run dev, in relay/
+
+export function getRelayUrl() {
+  const isLocalPage = ['localhost', '127.0.0.1'].includes(location.hostname);
+  return isLocalPage ? LOCAL_RELAY_URL : RELAY_URL;
+}
+
+export const MAX_PEOPLE = 6;
+export const MAX_NAME_CHARACTERS = 24;
+
+// The iPad says it is there this often. Phones stop using Gemini when they stop hearing it,
+// because only the iPad can enforce the spending limit.
+export const HEARTBEAT_MS = 4000;
+export const HOST_MISSING_AFTER_MS = 14000;
+
+// A pass lets one phone open Gemini sessions, in one direction, without the key
+export const PASS_USES = 12;
+export const PASS_OPEN_MS = 10 * 60 * 1000; // new sessions may start for this long
+export const PASS_VALID_MS = 30 * 60 * 1000; // sessions end after this
+export const PASS_RENEW_USES = 4; // ask for the next pass when this few uses are left,
+export const PASS_RENEW_MS = 4 * 60 * 1000; // or this little time
+export const PASS_WAIT_MS = 8000;
+export const PASS_HANDOFF_MS = 2 * 60 * 1000; // move to a new session this long before the end
+
+// Phone mics differ, so the level that counts as speech follows the room: this far above the
+// quiet moments of the last 10 s. Not yet tuned on real phones in a loud room.
+export const ROOM_LEVEL_CHUNKS = 100;
+export const ROOM_LEVEL_SHARE = 0.1;
+export const ROOM_MARGIN_DEFAULT_DB = 12;
+export const ROOM_MARGIN_MIN_DB = 4;
+export const ROOM_MARGIN_MAX_DB = 28;
+export const ROOM_GATE_MIN_DB = -62;
+export const ROOM_GATE_MAX_DB = -14;
+
 // How long to wait for the mic to deliver audio again after returning to the page
 export const AUDIO_RETURN_TIMEOUT_MS = 1500;
 
@@ -92,4 +136,8 @@ export const STORAGE_KEYS = {
   areMicsSwapped: 'liveTranslation.areMicsSwapped',
   noiseGate: 'liveTranslation.noiseGate',
   ownerPin: 'liveTranslation.ownerPin',
+  room: 'liveTranslation.room',
+  roomView: 'liveTranslation.roomView',
+  person: 'liveTranslation.person',
+  personName: 'liveTranslation.personName',
 };

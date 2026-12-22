@@ -8,6 +8,10 @@ import { BleedGuard } from '../docs/js/bleedGuard.js';
 import { CaptionFeed, LineBuilder } from '../docs/js/captions.js';
 import { Meter } from '../docs/js/meter.js';
 import { SpendLimit } from '../docs/js/spendLimit.js';
+import { toLatin } from '../docs/js/names.js';
+import { PassHolder } from '../docs/js/passes.js';
+import { createRoom, importKey, readJoinCode, seal, toJoinCode, unseal } from '../docs/js/roomCode.js';
+import { RoomGate } from '../docs/js/roomGate.js';
 import { MicFinder } from '../docs/js/micCheck.js';
 import { takeLastWords } from '../docs/js/heardText.js';
 import { OwnerLock } from '../docs/js/ownerLock.js';
@@ -203,8 +207,9 @@ test('meter matches the worst case, about US$4.40 an hour', () => {
 
 test('texts: both languages say the same things, and the page asks only for those', () => {
   assert.deepEqual(Object.keys(TEXTS.uk), Object.keys(TEXTS.en));
-  const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
-  const code = readFileSync(new URL('../docs/js/app.js', import.meta.url), 'utf8');
+  const read = name => readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8');
+  const page = ['index.html', 'group.html', 'join.html'].map(read).join();
+  const code = ['js/app.js', 'js/hostPage.js', 'js/phonePage.js'].map(read).join();
   const inPage = page.matchAll(/data-(?:text|label|other-text)="([^"]+)"/g);
   const inCode = code.matchAll(/\btext\('([^']+)'/g);
   const pins = readFileSync(new URL('../docs/js/pinScreen.js', import.meta.url), 'utf8');
@@ -250,4 +255,61 @@ test('owner PIN: checks, hides the digits, and waits after five wrong tries', as
   }
   assert.deepEqual(['123', '1234', '12345678', '123456789', '12a4'].map(OwnerLock.isValid),
     [false, true, true, false, false]);
+});
+
+test('names: the examples from the official table', () => {
+  const examples = {
+    Олена: 'Olena', Згорани: 'Zghorany', Розгон: 'Rozghon', Єнакієве: 'Yenakiieve',
+    Гаєвич: 'Haievych', Їжакевич: 'Yizhakevych', "Мар'їне": 'Marine', Олексій: 'Oleksii',
+    Йосипівка: 'Yosypivka', Юрій: 'Yurii', Яготин: 'Yahotyn', Щербухи: 'Shcherbukhy',
+    Ґалаґан: 'Galagan', 'Анна-Юлія': 'Anna-Yuliia', Jacob: 'Jacob', "O'Neil": "O'Neil",
+  };
+  for (const [name, latin] of Object.entries(examples)) assert.equal(toLatin(name), latin);
+});
+
+test('room code: survives the QR code, and only its key opens the messages', async () => {
+  const room = await createRoom();
+  const code = readJoinCode(`#${toJoinCode(room)}`);
+  assert.deepEqual(code, { roomId: room.roomId, key: room.key, door: room.door });
+  assert.ok(!toJoinCode(room).includes(room.secret));
+  assert.equal(readJoinCode('#nonsense'), null);
+  const sealed = await seal(await importKey(room.key), { text: 'Привіт' });
+  assert.deepEqual(await unseal(await importKey(code.key), sealed), { text: 'Привіт' });
+  const otherKey = await importKey((await createRoom()).key);
+  await assert.rejects(unseal(otherKey, sealed));
+});
+
+test('room gate: follows the noise of the room', () => {
+  const gate = new RoomGate();
+  for (let i = 0; i < 100; i += 1) gate.add(-55);
+  assert.equal(gate.add(-55), -43);
+  // Talking most of the time does not count as noise
+  for (let i = 0; i < 100; i += 1) gate.add(i % 5 === 0 ? -55 : -25);
+  assert.equal(gate.add(-25), -43);
+  for (let i = 0; i < 100; i += 1) gate.add(-35);
+  assert.equal(gate.add(-35), -23);
+});
+
+test('passes: asks early, counts uses, and waits when there is none', async t => {
+  globalThis.location = { hostname: 'example.org', search: '' };
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 0 });
+  let asked = 0;
+  const passes = new PassHolder(() => { asked += 1; });
+  const waiting = passes.getUrl();
+  assert.equal(asked, 1);
+  passes.accept({ token: 'a/b', uses: 6, openMs: 600000, validMs: 1800000 });
+  assert.match(await waiting, /Constrained\?access_token=a%2Fb$/);
+  passes.keepFresh();
+  assert.equal(asked, 1);
+  await passes.getUrl();
+  passes.keepFresh();
+  assert.equal(asked, 2, 'four uses left: time for the next one');
+  passes.accept({ token: 'c', uses: 12, openMs: 600000, validMs: 1800000 });
+  t.mock.timers.tick(599000);
+  passes.keepFresh();
+  assert.equal(asked, 3, 'nearly out of time');
+  t.mock.timers.tick(2000);
+  const noAnswer = passes.getUrl();
+  t.mock.timers.tick(8001);
+  await assert.rejects(noAnswer);
 });
