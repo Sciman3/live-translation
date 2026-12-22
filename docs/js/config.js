@@ -110,6 +110,8 @@ export const PASS_VALID_MS = 30 * 60 * 1000; // sessions end after this
 export const PASS_RENEW_USES = 4; // ask for the next pass when this few uses are left,
 export const PASS_RENEW_MS = 4 * 60 * 1000; // or this little time
 export const PASS_WAIT_MS = 8000;
+export const PASS_ASK_AGAIN_MS = 1900; // no answer yet: ask again, but not more often
+export const PASS_MAX_FAILURES = 5; // in a row, before telling the owner
 export const PASS_HANDOFF_MS = 2 * 60 * 1000; // move to a new session this long before the end
 
 // Phone mics differ, so the level that counts as speech follows the room: this far above the

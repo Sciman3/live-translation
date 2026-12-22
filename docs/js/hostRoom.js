@@ -1,7 +1,13 @@
 // The iPad's side of own-phones mode, without its screen: who is here, their passes, their
 // usage and the lines so far. hostPage.js shows it.
 
-import { HEARTBEAT_MS, MAX_NAME_CHARACTERS, MAX_PEOPLE, STORAGE_KEYS } from './config.js';
+import {
+  HEARTBEAT_MS,
+  MAX_NAME_CHARACTERS,
+  MAX_PEOPLE,
+  PASS_MAX_FAILURES,
+  STORAGE_KEYS,
+} from './config.js';
 import { Meter } from './meter.js';
 import { createPass } from './passes.js';
 import { RelayClient } from './relayClient.js';
@@ -35,6 +41,7 @@ export class HostRoom {
   constructor(handlers) {
     this.handlers = handlers;
     this.isPaused = false;
+    this.failedPasses = 0; // in a row
     this.reset();
   }
 
@@ -235,10 +242,14 @@ export class HostRoom {
     const { connection } = person;
     try {
       const pass = await createPass(person.lang === 'en' ? 'uk' : 'en');
+      this.failedPasses = 0;
       this.relay?.send({ type: 'pass', pass }, connection);
     } catch (error) {
-      // No answer at all is the network's fault, and the phone asks again
-      if (!(error instanceof TypeError)) this.handlers.onProblem(error.message);
+      // One failure may pass, and the phone asks again. Do not stop everybody for it.
+      this.failedPasses += 1;
+      if (this.failedPasses < PASS_MAX_FAILURES || this.isPaused) return;
+      this.failedPasses = 0;
+      this.handlers.onProblem(error.message);
     }
   }
 
