@@ -1,0 +1,200 @@
+// Run with: node --test tests/*.test.mjs
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+import { BleedGuard } from '../docs/js/bleedGuard.js';
+import { CaptionFeed, LineBuilder } from '../docs/js/captions.js';
+import { Meter } from '../docs/js/meter.js';
+import { SpendLimit } from '../docs/js/spendLimit.js';
+import { MicFinder } from '../docs/js/micCheck.js';
+import { takeLastWords } from '../docs/js/heardText.js';
+import { SwapDetector } from '../docs/js/swapDetector.js';
+import { SilenceGate } from '../docs/js/silenceGate.js';
+
+/** Load the real worklet file outside a browser; `posted` collects its chunks. */
+function createWorklet(sampleRate) {
+  let Processor;
+  const posted = [];
+  const context = {
+    sampleRate,
+    AudioWorkletProcessor: class { port = { postMessage: chunk => posted.push(chunk) }; },
+    registerProcessor: (_, processor) => { Processor = processor; },
+    Float32Array, Int16Array, Math,
+  };
+  vm.runInNewContext(readFileSync(new URL('../docs/js/captureWorklet.js', import.meta.url), 'utf8'), context);
+  return { processor: new Processor(), posted };
+}
+
+/** Feed a generated stereo signal through the worklet and return the chunks. */
+function runWorklet(sampleRate, channelsAt, seconds) {
+  const { processor, posted } = createWorklet(sampleRate);
+  const blockCount = Math.floor((sampleRate * seconds) / 128);
+  for (let block = 0; block < blockCount; block++) {
+    const input = [new Float32Array(128), new Float32Array(128)];
+    for (let i = 0; i < 128; i++) {
+      const values = channelsAt((block * 128 + i) / sampleRate);
+      input[0][i] = values[0];
+      input[1][i] = values[1];
+    }
+    processor.process([input]);
+  }
+  return posted;
+}
+
+const tone = (hz, t) => 0.5 * Math.sin(2 * Math.PI * hz * t);
+
+for (const rate of [48000, 44100]) {
+  test(`worklet at ${rate} Hz: 100 ms chunks, channels stay separate`, () => {
+    const chunks = runWorklet(rate, t => [tone(1000, t), 0], 1.05);
+    assert.equal(chunks.length, 10);
+    assert.equal(chunks[0].pcm[0].byteLength, 3200);
+    assert.ok(Math.abs(chunks[5].levelsDb[0] - -9.03) < 0.2, `level ${chunks[5].levelsDb[0]}`);
+    assert.ok(chunks[5].levelsDb[1] < -110);
+    assert.equal(chunks[5].isIdentical, false);
+    // 1 kHz crosses zero 200 times in 100 ms: proves the pitch survived
+    const samples = new Int16Array(chunks[5].pcm[0]);
+    let crossings = 0;
+    for (let i = 1; i < samples.length; i++) if (samples[i - 1] < 0 !== samples[i] < 0) crossings++;
+    assert.ok(Math.abs(crossings - 200) <= 2, `crossings ${crossings}`);
+  });
+
+  test(`worklet at ${rate} Hz: removes sound above 8 kHz instead of folding it down`, () => {
+    const chunks = runWorklet(rate, t => [tone(12000, t), tone(12000, t)], 1.05);
+    assert.ok(chunks[5].levelsDb[0] < -50, `alias ${chunks[5].levelsDb[0]}`);
+    assert.equal(chunks[5].isIdentical, true);
+  });
+}
+
+test('worklet stays alive when iOS interrupts it and no input arrives', () => {
+  const { processor } = createWorklet(48000);
+  assert.equal(processor.process([[]]), true);
+});
+
+test('bleed guard ignores a channel 6 dB below, after the hold', () => {
+  const guard = new BleedGuard();
+  assert.deepEqual(guard.check([-20, -25.9]), [false, false]);
+  for (let i = 0; i < 3; i++) assert.deepEqual(guard.check([-20, -26]), [false, false]);
+  assert.deepEqual(guard.check([-20, -26]), [false, true]);
+  assert.deepEqual(guard.check([-20, -21]), [false, false]); // speaks up: heard at once
+});
+
+/** Push left-mic levels through a gate; the right mic stays silent. Returns what was sent. */
+function runGate(gate, levels) {
+  const sent = [];
+  for (const level of levels) {
+    const pcm = [new Uint8Array([1]).buffer, new Uint8Array([1]).buffer];
+    const ready = gate.process({ pcm, levelsDb: [level, -90] });
+    if (ready) sent.push(new Uint8Array(ready.pcm[0])[0]);
+  }
+  return sent;
+}
+
+test('silence gate: opens one chunk early, holds 800 ms, then sends silence', () => {
+  const gate = new SilenceGate();
+  gate.thresholdDb = -36;
+  const quiet = count => Array(count).fill(-40);
+  const sent = runGate(gate, [...quiet(3), -36, ...quiet(11)]);
+  assert.deepEqual(sent, [0, 0, 1, 1, ...Array(8).fill(1), 0, 0]);
+});
+
+test('silence gate: off lets everything through', () => {
+  assert.deepEqual(runGate(new SilenceGate(), [-90, -90, -90]), [1, 1]);
+});
+
+test('lines: partials replace, sentence end commits, seq rises', () => {
+  const feed = new CaptionFeed();
+  const events = [];
+  feed.subscribe(event => events.push(event));
+  const line = new LineBuilder(feed, 'me', 'uk');
+  line.addWords('Привіт, ');
+  line.addWords('друже. ');
+  line.addWords('Як');
+  line.commit();
+  line.commit(); // nothing left: no empty event
+  assert.deepEqual(events, [
+    { speaker: 'me', lang: 'uk', text: 'Привіт,', final: false, seq: 1 },
+    { speaker: 'me', lang: 'uk', text: 'Привіт, друже.', final: true, seq: 2 },
+    { speaker: 'me', lang: 'uk', text: 'Як', final: false, seq: 3 },
+    { speaker: 'me', lang: 'uk', text: 'Як', final: true, seq: 4 },
+  ]);
+});
+
+test('spending limit: spans conversations, extends on request, resets after hours', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1e12 });
+  const store = {};
+  globalThis.localStorage = {
+    getItem: key => store[key] ?? null,
+    setItem: (key, value) => { store[key] = value; },
+  };
+  const spend = new SpendLimit();
+  assert.equal(spend.limit, 5);
+  for (const cost of [3, 1.5]) {
+    const meter = { estimatedCost: 0 };
+    spend.follow(meter);
+    meter.estimatedCost = cost;
+    spend.update();
+  }
+  assert.equal(spend.isReached, false);
+  spend.save();
+
+  // Reload mid-conversation: the restored meter's 1.5 is not counted twice
+  const reloaded = new SpendLimit();
+  const meter = { estimatedCost: 1.5 };
+  reloaded.follow(meter);
+  meter.estimatedCost = 2.1;
+  reloaded.update();
+  assert.ok(Math.abs(reloaded.spent - 5.1) < 1e-9);
+  assert.equal(reloaded.isReached, true);
+  reloaded.extend();
+  assert.equal(reloaded.isReached, false);
+  assert.ok(Math.abs(reloaded.ceiling - 10.1) < 1e-9);
+
+  t.mock.timers.tick(7 * 3600 * 1000);
+  assert.equal(new SpendLimit().spent, 0);
+  reloaded.setLimit(0);
+  assert.equal(reloaded.isReached, false);
+});
+
+test('mic finder: picks the clearly louder mic after 800 ms of speech', () => {
+  const find = levels => {
+    const finder = new MicFinder();
+    for (let i = 0; i < 7; i++) assert.equal(finder.add(levels), null);
+    return finder.add(levels);
+  };
+  assert.equal(find([-24, -40]), 0);
+  assert.equal(find([-40, -24]), 1);
+  assert.equal(find([-24, -27]), null); // both alike: mono, or two people talking
+  assert.equal(find([-45, -60]), null); // background noise
+});
+
+test('heard text: last sentences that fit, or the end of a long one', () => {
+  assert.equal(takeLastWords('', 20), '');
+  assert.equal(takeLastWords('One here. Two here. Three', 20), 'Two here. Three');
+  assert.equal(takeLastWords('Привіт. Як справи?', 40), 'Привіт. Як справи?');
+  assert.equal(takeLastWords('Hi. this sentence is far too long', 16), '…is far too long');
+});
+
+test('swap detector: a sentence in the target language, not a greeting or the right one', () => {
+  const detector = new SwapDetector();
+  const sentence = 'I came to Canada about two years ago, in winter.';
+  detector.hear(0, 'en', sentence);
+  detector.hear(1, 'uk', sentence);
+  assert.equal(detector.looksSwapped, false);
+  detector.hear(1, 'en-US', 'Hello there!');
+  assert.equal(detector.looksSwapped, false);
+  detector.hear(1, 'en-US', sentence);
+  assert.equal(detector.looksSwapped, true);
+  detector.hear(1, 'uk', 'Так');
+  assert.equal(detector.looksSwapped, false);
+});
+
+test('meter matches the worst case, about US$4.40 an hour', () => {
+  const meter = new Meter({ conversationSeconds: 3600 });
+  // Two sessions for an hour, each reporting 25 tokens in and out every second
+  const usage = { promptTokenCount: 25, responseTokenCount: 25 };
+  for (let second = 0; second < 7200; second++) meter.addUsage(usage);
+  assert.equal(meter.formatTime(), '60:00');
+  assert.ok(Math.abs(meter.estimatedCost - 4.41) < 0.001);
+});

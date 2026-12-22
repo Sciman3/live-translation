@@ -1,0 +1,9 @@
+[project]
+name = "live-translate-bench"
+version = "0.1.0"
+description = "Phase 1 bench: replay stereo recordings into Gemini Live Translate"
+requires-python = ">=3.12,<3.14"
+dependencies = ["numpy>=2", "scipy>=1.14", "websockets>=14"]
+
+[tool.uv]
+package = false

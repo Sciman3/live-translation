@@ -1,0 +1,92 @@
+// All tunable values in one place. No secrets: this file is public.
+
+export const MODEL = 'gemini-4-live-translate';
+
+export const LIVE_API_URL =
+  'wss://generativelanguage.googleapis.com/ws/' +
+  'google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
+
+// "me" is the phone's owner, who speaks English; "them" is the other person. `target` is the translation language.
+export const CHANNELS = [
+  { side: 'left', speaker: 'me', target: 'uk' },
+  { side: 'right', speaker: 'them', target: 'en' },
+];
+
+// Audio format the Live API expects
+export const GEMINI_SAMPLE_RATE = 16000;
+export const CHUNK_SECONDS = 0.1;
+
+// Bleed guard: ignore a channel 6 dB or more below the other.
+// The hold keeps a channel open for 300 ms so word endings are not clipped.
+// Keep these two in step with bench/audio_utils.py.
+export const GUARD_MARGIN_DB = 6;
+export const GUARD_HOLD_CHUNKS = 3;
+
+// Silence gate: a mic quieter than this is sent as silence. In the 2026-12-20 clips the
+// background peaked at -39 dBFS, and speech started losing pieces at about -32.
+// The hold bridges the gaps between words. Keep it in step with bench/audio_utils.py.
+export const GATE_DEFAULT_DB = -36;
+export const GATE_MIN_DB = -60;
+export const GATE_MAX_DB = -20;
+export const GATE_HOLD_CHUNKS = 8;
+
+// "Which mic is for English?": a mic counts as found after this many 100 ms chunks of speech
+export const MIC_FOUND_DB = -40;
+export const MIC_FOUND_CHUNKS = 8;
+
+// This much speech in a row that needed no translation suggests the mics are swapped.
+// About one sentence: a short greeting in the other language does not count.
+export const SWAP_SUSPECT_CHARACTERS = 40;
+
+// Saving money: audio is billed even when silent, so a mic nobody is using stops sending.
+// Tested on 2026-12-21: with only 1 s before the pause, the end of a sentence got stuck.
+export const PAUSE_AFTER_CHUNKS = 30; // 3 s of silence: stop sending
+// Then close the session, since Google closes idle ones after 120 s anyway. Opening one
+// takes about 0.3 s, and the speech meanwhile is kept and sent.
+export const SLEEP_AFTER_CHUNKS = 200; // 20 s of silence
+
+// Spending limit, US$, shared by all conversations until this long passes without use
+export const SPEND_LIMIT_DEFAULT = 5;
+export const SPEND_RESET_AFTER_MS = 6 * 60 * 60 * 1000;
+
+// Paid-tier prices, US$ per million audio tokens (pricing page, checked 2026-12-21)
+export const INPUT_PRICE_PER_MILLION = 3.5;
+export const OUTPUT_PRICE_PER_MILLION = 21;
+
+// A line is final when a sentence ends, the API ends the turn, or nothing arrives this long
+export const LINE_IDLE_MS = 2500;
+
+// The small "You said" text: two lines on a narrow iPhone, in either alphabet
+export const HEARD_MAX_CHARACTERS = 64;
+
+// Reconnecting
+export const SETUP_TIMEOUT_MS = 10000;
+export const RETRY_DELAYS_MS = [300, 1000, 2000, 4000, 8000];
+export const MAX_QUEUED_CHUNKS = 30; // 3 s of speech kept while a session reconnects
+export const MAX_BUFFERED_BYTES = 200000; // about 5 s of unsent audio means a dead connection
+// After this long away, an "open" socket may be dead without saying so, so replace it
+export const REPLACE_SESSION_AFTER_AWAY_MS = 10000;
+
+// Handing over to a new session. Gemini 4 warns about 50 s before its 60-minute cutoff.
+// The new session is opened at once, then takes over at the next pause in speech.
+export const HANDOFF_QUIET_DB = -45;
+export const HANDOFF_QUIET_CHUNKS = 5; // 500 ms of quiet counts as a pause
+export const HANDOFF_MAX_WAIT_MS = 30000; // nobody pauses: switch anyway
+export const HANDOFF_SAFETY_MS = 10000; // always switch at least this long before the cutoff
+// The old session is finished after this much silence, or at the latest after the maximum
+export const HANDOFF_SILENT_DRAIN_MS = 1500;
+export const HANDOFF_MAX_DRAIN_MS = 4000;
+
+// How long to wait for the mic to deliver audio again after returning to the page
+export const AUDIO_RETURN_TIMEOUT_MS = 1500;
+
+// The receiver shows up as "Wireless Mic Rx" on the iPhone
+export const RECEIVER_LABEL_PATTERN = /wireless mic|dji/i;
+
+export const STORAGE_KEYS = {
+  apiKey: 'liveTranslation.apiKey',
+  conversation: 'liveTranslation.conversation',
+  spending: 'liveTranslation.spending',
+  areMicsSwapped: 'liveTranslation.areMicsSwapped',
+  noiseGate: 'liveTranslation.noiseGate',
+};

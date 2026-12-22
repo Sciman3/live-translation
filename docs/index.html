@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The page holds an API key, so it may only load its own files and talk to Gemini.
+     The 127.0.0.1 entry is bench/fake_gemini.py, for testing on the Mac. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' wss://generativelanguage.googleapis.com ws://127.0.0.1:8765; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Translate">
+<meta name="theme-color" content="#0e3a44">
+<title>Live translation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<main id="setup" class="page" hidden>
+  <h1>Add your Gemini key</h1>
+  <p>It stays in this browser and is sent only to Google. Use a key with billing on: Google can use free-tier audio to improve its products.</p>
+  <form id="key-form">
+    <label for="key-input">Gemini API key</label>
+    <input id="key-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button type="submit">Save key</button>
+  </form>
+</main>
+
+<main id="home" class="page" hidden>
+  <h1>English and Ukrainian, face to face</h1>
+  <p>Plug in the receiver and set it to Stereo. Each of you wears one mic. Lay the phone between you.</p>
+  <label class="limit-row" for="spend-limit">
+    <span>Pause when spending reaches</span>
+    <select id="spend-limit">
+      <option value="1">US$1</option>
+      <option value="2">US$2</option>
+      <option value="5">US$5</option>
+      <option value="10">US$10</option>
+      <option value="20">US$20</option>
+      <option value="0">No limit</option>
+    </select>
+  </label>
+  <p id="spent" class="spent"></p>
+  <button id="new-conversation" type="button">New conversation</button>
+  <button id="forget-key" type="button" class="quiet">Remove saved key</button>
+</main>
+
+<main id="mics" class="page" hidden>
+  <h1>Which mic is for English?</h1>
+  <p>Say a few words into the English speaker’s mic. If the wrong one is marked English, tap the other. Nothing is sent to Google yet.</p>
+  <button id="mic-left" type="button" class="mic-choice">
+    <span>Left mic</span><span class="language"></span>
+    <span class="track"><i id="mic-left-level"></i></span>
+  </button>
+  <button id="mic-right" type="button" class="mic-choice">
+    <span>Right mic</span><span class="language"></span>
+    <span class="track"><i id="mic-right-level"></i></span>
+  </button>
+  <p id="mic-warning" class="warning" role="status"></p>
+  <button id="mic-continue" type="button" disabled>Continue</button>
+  <button id="mic-cancel" type="button" class="quiet">Back</button>
+</main>
+
+<main id="consent" class="page" lang="uk" hidden>
+  <h1>Цю розмову перекладає штучний інтелект</h1>
+  <p>Мікрофон передає ваш голос до Google Gemini, а переклад з’являється на цьому екрані. Застосунок не записує розмову й нічого не зберігає після її завершення.</p>
+  <button id="consent-yes" type="button">Погоджуюся, почати</button>
+  <button id="consent-no" type="button" class="quiet">Ні, дякую</button>
+  <p class="gloss" lang="en">Show them this screen. It says an AI translates the conversation through Google Gemini and the app keeps nothing afterwards. The first button agrees and starts; the second declines.</p>
+</main>
+
+<main id="table" hidden>
+  <section class="half theirs" lang="uk" aria-label="Ukrainian, for the other person">
+    <p class="said is-empty">Ви сказали: <span id="said-them"></span></p>
+    <div id="lines-me" class="lines" aria-live="polite" data-empty="Тут з’явиться переклад українською."></div>
+  </section>
+
+  <div class="strip">
+    <div class="levels" aria-hidden="true">
+      <span class="track"><i id="level-them"></i></span>
+      <span class="track"><i id="level-me"></i></span>
+    </div>
+    <span id="time">0:00</span>
+    <span id="cost">US$0.00</span>
+    <span id="notice" role="status"></span>
+    <button id="noise-open" type="button" aria-expanded="false" aria-controls="noise">Mics</button>
+    <button id="end" type="button">End</button>
+  </div>
+
+  <section class="half mine" aria-label="English, for you">
+    <p class="said is-empty">You said: <span id="said-me"></span></p>
+    <div id="lines-them" class="lines" aria-live="polite" data-empty="Their words appear here in English."></div>
+  </section>
+
+  <section id="noise" aria-labelledby="noise-title" hidden>
+    <div class="noise-row">
+      <h2 id="noise-title">Mics</h2>
+      <button id="swap-mics" type="button">Swap</button>
+      <button id="noise-done" type="button">Done</button>
+    </div>
+    <label class="noise-row">
+      <span>Ignore quiet sounds</span>
+      <input id="noise-on" type="checkbox">
+    </label>
+    <div class="noise-meters" aria-hidden="true">
+      <span>Ukrainian mic: <span id="heard-them"></span></span>
+      <span class="track"><i id="noise-them"></i></span>
+      <span>English mic: <span id="heard-me"></span></span>
+      <span class="track"><i id="noise-me"></i></span>
+      <span id="noise-line"></span>
+    </div>
+    <input id="noise-level" type="range" step="1" aria-label="Ignore sounds quieter than">
+    <p><strong id="noise-value"></strong> Set the line above the background noise and below both voices. A bar is yellow while its mic is being translated.</p>
+  </section>
+
+  <div id="paused" hidden>
+    <p class="paused-note" lang="uk">Переклад призупинено</p>
+    <div class="paused-panel" role="alertdialog" aria-labelledby="paused-title" aria-describedby="paused-detail">
+      <h2 id="paused-title"></h2>
+      <p id="paused-detail"></p>
+      <button id="resume" type="button">Resume</button>
+      <button id="change-key" type="button" class="quiet" hidden>Use a different key</button>
+      <button id="end-paused" type="button" class="quiet">End conversation</button>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

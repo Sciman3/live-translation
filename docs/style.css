@@ -1,0 +1,275 @@
+/* Two readers, one phone. Each side of the table gets its own ground, pale for them and
+   deep teal for the phone's owner, so nobody has to work out which half to read. */
+
+:root {
+  --pale: #e6f0ee;
+  --deep: #0e3a44;
+  --ink: #0b272e;
+  --foam: #f4faf8;
+  --marigold: #f5b82e;
+  --mist: #a9c6c8;
+  /* Rounded system face: friendly, legible at arm's length, and has full Cyrillic */
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  color: var(--foam);
+  background: var(--deep);
+  -webkit-text-size-adjust: 100%;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+h1, h2, p { margin: 0; text-wrap: pretty; }
+
+button, input {
+  font: inherit;
+  border-radius: 14px;
+}
+button {
+  min-height: 60px;
+  padding: 0 24px;
+  border: 0;
+  background: var(--marigold);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+button.quiet {
+  min-height: 48px;
+  background: none;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; }
+
+/* ---------- Setup, home and consent ---------- */
+
+.page {
+  min-height: 100dvh;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 32px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end; /* buttons land under the thumb */
+  gap: 20px;
+}
+.page h1 { font-size: 2.25rem; line-height: 1.12; font-weight: 700; }
+.page p { font-size: 1.1875rem; line-height: 1.45; }
+.limit-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 1.1875rem; }
+.limit-row select {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 2px solid var(--mist);
+  border-radius: 14px;
+  background: var(--foam);
+  color: var(--ink);
+  font: inherit;
+}
+.page p.spent { margin-top: -12px; color: var(--mist); font-size: 1rem; }
+.page p.spent:empty { display: none; }
+button:disabled { opacity: 0.4; }
+.mic-choice {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 18px;
+  border: 3px solid #28505a;
+  background: none;
+  color: var(--foam);
+  text-align: left;
+}
+.mic-choice[aria-pressed="true"] { border-color: var(--marigold); }
+.mic-choice[aria-pressed="true"] .language { color: var(--marigold); }
+.mic-choice .track { grid-column: 1 / -1; width: 100%; height: 14px; }
+.page p.warning { color: var(--marigold); font-size: 1rem; font-weight: 600; }
+.page p.warning:empty { display: none; }
+#key-form { display: grid; gap: 12px; }
+#key-form label { font-weight: 600; }
+#key-form input {
+  min-height: 56px;
+  width: 100%;
+  padding: 0 16px;
+  border: 2px solid var(--mist);
+  background: var(--foam);
+  color: var(--ink);
+  font-size: 1.0625rem;
+}
+.page p.gloss {
+  padding-top: 16px;
+  border-top: 1px solid var(--mist);
+  color: var(--mist);
+  font-size: 0.9375rem;
+}
+
+/* ---------- Table mode ---------- */
+
+#table {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr); /* never wider than the phone */
+}
+.half { min-height: 0; display: flex; flex-direction: column; }
+.theirs { grid-area: 1 / 1; }
+.strip { grid-area: 2 / 1; }
+.mine { grid-area: 3 / 1; }
+.theirs {
+  transform: rotate(180deg);
+  background: var(--pale);
+  color: var(--ink);
+}
+.lines {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  padding: 20px 22px;
+  font-size: clamp(1.75rem, 8.6vw, 3.25rem);
+  line-height: 1.18;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+/* Each reader's near edge is an end of the phone: the notch, or the home bar */
+.theirs .lines { padding-bottom: calc(env(safe-area-inset-top) + 16px); }
+.mine .lines { padding-bottom: calc(env(safe-area-inset-bottom) + 16px); }
+
+.lines p { flex: none; }
+.lines p:first-child { margin-top: auto; } /* newest line sits at the bottom */
+.lines p:not(:last-child) { font-size: 0.62em; font-weight: 500; opacity: 0.72; }
+.lines:empty::before {
+  content: attr(data-empty);
+  margin-top: auto;
+  font-size: 0.62em;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+/* What was heard from this side's own mic. Always two lines high, so nothing jumps. */
+.said {
+  flex: none;
+  height: calc(2 * 1.3em + 10px);
+  padding: 8px 22px 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  opacity: 0.8;
+}
+.said.is-empty { visibility: hidden; }
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding: 0 8px 0 16px;
+  min-height: 48px;
+  background: var(--ink);
+  color: var(--foam);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+/* Warnings get a full row of their own under the buttons */
+#notice {
+  order: 1;
+  flex: 0 0 100%;
+  padding-bottom: 8px;
+  color: var(--marigold);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.strip button {
+  min-height: 44px;
+  padding: 0 14px;
+  background: none;
+  color: var(--foam);
+  font-size: 1rem;
+}
+#notice:empty { display: none; }
+#noise-open { margin-left: auto; }
+/* One bar per mic, stacked the way the people sit */
+.levels { display: grid; gap: 5px; flex: none; }
+.track { width: 44px; height: 7px; border-radius: 4px; background: #28505a; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--marigold); transform: scaleX(0); transform-origin: left; }
+.track i.ignored { background: var(--mist); }
+
+/* iPad: fill the space, so both people can read from further back */
+@media (min-width: 700px) and (min-height: 700px) {
+  .lines { padding: 28px 36px; font-size: 7.5vmin; }
+  .said { padding: 12px 36px 0; font-size: 1.625rem; }
+  .strip { min-height: 64px; padding: 0 20px 0 36px; font-size: 1.375rem; }
+  .strip button { min-height: 60px; padding: 0 22px; font-size: 1.5rem; }
+  .levels .track { width: 90px; height: 11px; }
+}
+
+/* ---------- Noise panel, over the English half ---------- */
+
+#noise {
+  --thumb: 34px;
+  grid-area: 3 / 1;
+  position: relative; /* above the captions it covers */
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 22px calc(env(safe-area-inset-bottom) + 12px);
+  background: var(--deep);
+}
+#noise h2 { font-size: 1.375rem; }
+#noise p { font-size: 1rem; line-height: 1.35; }
+.noise-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 1.125rem; }
+#swap-mics { margin-left: auto; min-height: 44px; padding: 0 18px; background: none; color: inherit; font-size: 1.0625rem; }
+#noise-done { min-height: 44px; padding: 0 20px; font-size: 1.0625rem; }
+#noise-on { width: 28px; height: 28px; margin: 0; accent-color: var(--marigold); }
+/* Inset by half a thumb, so the line stands exactly over the slider's thumb */
+.noise-meters { position: relative; display: grid; gap: 4px; margin: 0 calc(var(--thumb) / 2); font-size: 0.9375rem; }
+.noise-meters .track { width: 100%; height: 14px; }
+/* Labels sit in front of the line, which would otherwise strike through them */
+.noise-meters > span:not(.track, #noise-line) { z-index: 1; justify-self: start; padding-right: 6px; background: var(--deep); }
+#noise-line { position: absolute; top: 0; bottom: -12px; width: 3px; margin-left: -1.5px; background: var(--foam); }
+#noise-level { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; }
+#noise-level::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--mist); }
+#noise-level::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -14px;
+  border-radius: 50%;
+  background: var(--foam);
+}
+#noise-level:disabled { opacity: 0.4; }
+
+/* ---------- Paused ---------- */
+
+#paused {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--ink);
+}
+.paused-note {
+  place-self: center;
+  transform: rotate(180deg);
+  padding: 0 24px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+.paused-panel {
+  display: grid;
+  gap: 14px;
+  padding: 24px 24px calc(env(safe-area-inset-bottom) + 24px);
+}
+.paused-panel h2 { font-size: 1.75rem; line-height: 1.15; }
+.paused-panel p { font-size: 1.125rem; line-height: 1.4; overflow-wrap: anywhere; }
+#resume { min-height: 96px; font-size: 1.75rem; }
