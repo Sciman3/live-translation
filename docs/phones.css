@@ -64,7 +64,7 @@ body {
 #qr { width: min(78vw, 52vh, 480px); height: auto; margin-top: 10px; border-radius: 18px; image-rendering: pixelated; }
 .invite-people { display: flex; flex-direction: column; gap: 16px; width: min(100%, 24rem); font-size: 1.1875rem; }
 .invite-people .language-switch { align-self: flex-end; min-height: 44px; padding: 0 16px; font-size: 1rem; }
-#people { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#people { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 #people:empty { display: none; }
 #people li { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 #people b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -76,9 +76,11 @@ body {
 
 #invite-close { display: none; }
 
-/* During a conversation: a small card over the oldest lines, never over the newest */
+/* During a conversation: a small card on the English side, over the oldest lines where
+   possible */
 #invite.is-card {
   inset: calc(env(safe-area-inset-top) + 12px) 12px auto auto;
+  overflow-y: auto;
   flex-flow: column nowrap;
   gap: 12px;
   width: 280px;
@@ -87,8 +89,12 @@ body {
   border-radius: 20px;
   border: 2px solid var(--mist);
 }
-/* Flat: the oldest lines are in the middle. On the left, clear of the buttons */
-#table[data-view="flat"] ~ #invite.is-card { inset: 50% auto auto 12px; transform: translateY(-50%); }
+/* Standing, English in the left column: at its right edge */
+#table[data-holder="en"] ~ #invite.is-card { right: calc(50% + 12px); }
+/* Flat: against the middle strip, on the side where the lines of that half end */
+#table[data-view="flat"] ~ #invite.is-card { max-height: calc(50% - 52px); }
+#table[data-view="flat"][data-holder="en"] ~ #invite.is-card { inset: calc(50% + 40px) 12px auto auto; }
+#table[data-view="flat"][data-holder="uk"] ~ #invite.is-card { inset: auto auto calc(50% + 40px) 12px; }
 .is-card > * { flex: none; }
 .is-card .invite-code { gap: 2px; }
 .is-card .invite-code h1 { padding: 0 40px; font-size: 1.0625rem; }

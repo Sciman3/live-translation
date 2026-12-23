@@ -141,7 +141,8 @@ function showHolder() {
 }
 
 function showStatus() {
-  const notice = room.isConnected || room.isPaused ? '' : text('connecting');
+  const isFine = room.isConnected || room.isPaused;
+  const notice = isFine ? '' : `${text('connecting')} ${room.relay?.trouble ?? ''}`;
   byId('notice').textContent = notice;
   byId('invite-notice').textContent = notice;
   byId('cost').textContent = room.meter.formatCost();

@@ -1,10 +1,14 @@
 // A connection to one room on the relay (relay/src/index.js) that keeps itself open.
 
-import { RETRY_DELAYS_MS, getRelayUrl } from './config.js';
+import { getRelayUrl } from './config.js';
 import { importKey, seal, unseal } from './roomCode.js';
 
-const PING_INTERVAL_MS = 8000;
-const PONG_TIMEOUT_MS = 6000;
+const OPEN_TIMEOUT_MS = 6000;
+const PING_INTERVAL_MS = 5000;
+const PONG_TIMEOUT_MS = 5000;
+// The whole conversation waits for this connection, so never wait long
+const RETRY_DELAYS_MS = [200, 500, 1000, 2000];
+const NO_ANSWER = 0; // our own code, for a connection that went quiet
 
 // Also in relay/src/index.js. After these there is no point in connecting again.
 export const FINAL_CLOSE = { 4001: 'ended', 4003: 'removed', 4004: 'full', 4005: 'replaced' };
@@ -19,7 +23,7 @@ export class RelayClient {
    * @param {(from: string, message: object) => void} handlers.onMessage from 'host' or a guest id
    * @param {(event: {event: string, id: string}) => void} [handlers.onEvent] host only
    * @param {(hello: {you: string, guests?: string[]}) => void} handlers.onOpen
-   * @param {() => void} handlers.onLost disconnected, and trying again
+   * @param {() => void} handlers.onLost disconnected, or could not connect; trying again
    * @param {(reason: string) => void} handlers.onEnded a value of FINAL_CLOSE
    */
   constructor(room, handlers) {
@@ -29,10 +33,18 @@ export class RelayClient {
     this.isOpen = false; // the relay has said hello back
     this.isStopped = true;
     this.failedAttempts = 0;
+    this.lastCloseCode = null;
     this.keyReady = importKey(room.key);
     // Encrypting takes a varying moment; these chains keep messages in order
     this.sending = Promise.resolve();
     this.receiving = Promise.resolve();
+  }
+
+  /** @returns {string} for whoever has to find out why, for example "try 3, 1006" */
+  get trouble() {
+    if (this.isOpen || this.lastCloseCode === null) return '';
+    const reason = this.lastCloseCode === NO_ANSWER ? 'no answer' : this.lastCloseCode;
+    return `try ${this.failedAttempts + 1}, ${reason}`;
   }
 
   start() {
@@ -72,12 +84,12 @@ export class RelayClient {
     socket.onmessage = event => this.receive(event.data);
     socket.onclose = event => this.handleClose(event.code);
     // Covers a connection that never opens as well
-    this.pongTimer = setTimeout(() => this.handleClose(0), PING_INTERVAL_MS + PONG_TIMEOUT_MS);
+    this.pongTimer = setTimeout(() => this.handleClose(NO_ANSWER), OPEN_TIMEOUT_MS);
   }
 
   ping() {
     clearTimeout(this.pongTimer);
-    this.pongTimer = setTimeout(() => this.handleClose(0), PONG_TIMEOUT_MS);
+    this.pongTimer = setTimeout(() => this.handleClose(NO_ANSWER), PONG_TIMEOUT_MS);
     this.socket.send('ping');
   }
 
@@ -93,17 +105,17 @@ export class RelayClient {
   }
 
   handleClose(code) {
-    const wasOpen = this.isOpen;
     this.drop();
+    this.lastCloseCode = code;
     const reason = FINAL_CLOSE[code];
     if (reason) {
       this.isStopped = true;
       this.handlers.onEnded(reason);
       return;
     }
-    if (wasOpen) this.handlers.onLost();
     const delayIndex = Math.min(this.failedAttempts, RETRY_DELAYS_MS.length - 1);
     this.failedAttempts += 1;
+    this.handlers.onLost();
     this.retryTimer = setTimeout(() => this.connect(), RETRY_DELAYS_MS[delayIndex]);
   }
 
@@ -137,9 +149,15 @@ export class RelayClient {
     this.handlers.onMessage(from, message);
   }
 
+  /** One message that fails must not hold up the ones after it. */
+  enqueue(sendOne) {
+    this.sending = this.sending.then(sendOne).catch(error => console.error(error));
+    return this.sending;
+  }
+
   /** Lost while disconnected. Anything important is sent again, or asked for again. */
   send(message, to = 'all') {
-    this.sending = this.sending.then(async () => {
+    this.enqueue(async () => {
       const data = await seal(await this.keyReady, message);
       if (this.isOpen) this.socket.send(JSON.stringify({ to, data }));
     });
@@ -147,7 +165,7 @@ export class RelayClient {
 
   /** To the other phones, many times a second. */
   sendToPhones(message) {
-    this.sending = this.sending.then(async () => {
+    this.enqueue(async () => {
       const data = PHONES_ONLY + (await seal(await this.keyReady, message));
       if (this.isOpen) this.socket.send(JSON.stringify({ to: 'all', data }));
     });
@@ -155,9 +173,8 @@ export class RelayClient {
 
   /** Host only: {admit: id}, {remove: id} or {close: true}. In order with send(). */
   control(command) {
-    this.sending = this.sending.then(() => {
+    return this.enqueue(() => {
       if (this.isOpen) this.socket.send(JSON.stringify(command));
     });
-    return this.sending;
   }
 }

@@ -101,7 +101,9 @@ export const MAX_NAME_CHARACTERS = 24;
 // The iPad says it is there this often. Phones stop using Gemini when they stop hearing it,
 // because only the iPad can enforce the spending limit.
 export const HEARTBEAT_MS = 4000;
-export const HOST_MISSING_AFTER_MS = 14000;
+export const HOST_MISSING_AFTER_MS = 30000; // long enough for the iPad to reconnect
+// Phones keep what was said for this long, in case the iPad missed it
+export const KEEP_LINES_MS = 2 * 60 * 1000;
 
 // A pass lets one phone open Gemini sessions, in one direction, without the key
 export const PASS_USES = 12;

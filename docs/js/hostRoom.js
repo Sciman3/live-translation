@@ -53,6 +53,7 @@ export class HostRoom {
     this.lines = [];
     this.lineCount = 0;
     this.meter = new Meter();
+    this.lastConnectedAt = null;
   }
 
   get isConnected() {
@@ -93,7 +94,12 @@ export class HostRoom {
     });
     this.relay.start();
     clearInterval(this.heartbeat);
-    this.heartbeat = setInterval(() => this.sendState(), HEARTBEAT_MS);
+    this.heartbeat = setInterval(() => this.beat(), HEARTBEAT_MS);
+  }
+
+  beat() {
+    if (this.isConnected) this.lastConnectedAt = Date.now();
+    this.sendState();
   }
 
   /** Everyone leaves, and nothing is kept. */
@@ -119,7 +125,17 @@ export class HostRoom {
       if (!guests.includes(person.connection)) this.markAway(person.connection);
     }
     this.sendState();
+    this.askForMissedLines();
     this.handlers.onStatus();
+  }
+
+  /** Whatever was said while this screen was cut off. Phones answer with final lines. */
+  askForMissedLines() {
+    if (this.lastConnectedAt !== null) {
+      const sinceMs = Date.now() - this.lastConnectedAt + HEARTBEAT_MS;
+      this.relay.send({ type: 'resend', sinceMs });
+    }
+    this.lastConnectedAt = Date.now();
   }
 
   // ---------- People ----------
@@ -229,6 +245,10 @@ export class HostRoom {
 
   addLine(person, line) {
     const own = { ...line, person: person.id };
+    const isKnown = this.lines.some(({ line: { person: id, id: lineId } }) => {
+      return id === own.person && lineId === own.id;
+    });
+    if (isKnown) return; // sent again, to be sure
     this.handlers.onLine(own);
     if (!line.final) return;
     this.lines.push({ number: this.lineCount, line: own });

@@ -2,6 +2,7 @@
 
 import {
   HOST_MISSING_AFTER_MS,
+  KEEP_LINES_MS,
   PHONE_METER_MAX_DB,
   PHONE_METER_MIN_DB,
   STORAGE_KEYS,
@@ -35,6 +36,7 @@ let speaker = null;
 let lastHeardFromHost = 0;
 let isHostPaused = false;
 let sentUsage = '';
+let recentLines = []; // {line, at}: final ones, in case the shared screen missed them
 let checkTimer = null;
 let joinTimer = null;
 let hiddenAt = null;
@@ -180,6 +182,8 @@ function handleMessage(from, message) {
     showMessage(`${message.reason}Title`, `${message.reason}Body`);
   } else if (message.type === 'pass') {
     passes.accept(message.pass);
+  } else if (message.type === 'resend') {
+    if (ownId !== null) resendLines(message.sinceMs);
   } else if (message.type === 'state') {
     isHostPaused = message.isPaused;
     view.setPeople(message.people);
@@ -202,7 +206,21 @@ function sendLine(line) {
     byId('said').textContent = takeLastWords(line.text, OWN_WORDS_CHARACTERS);
     byId('said').parentElement.classList.remove('is-empty');
   }
+  if (line.final) keepLine(line);
   if (ownId !== null) relay?.send({ type: 'line', line: { ...line, person: ownId } });
+}
+
+function keepLine(line) {
+  const now = Date.now();
+  recentLines = recentLines.filter(({ at }) => now - at < KEEP_LINES_MS);
+  recentLines.push({ line, at: now });
+}
+
+function resendLines(sinceMs) {
+  const now = Date.now();
+  for (const { line, at } of recentLines) {
+    if (now - at < sinceMs) relay.send({ type: 'line', line: { ...line, person: ownId } }, 'host');
+  }
 }
 
 /** The shared screen enforces the spending limit, so without it Gemini is not used. */
@@ -273,7 +291,7 @@ function showStatus() {
   if (!speaker) return;
   let notice = text('listening');
   if (!relay?.isOpen) {
-    notice = text('connecting');
+    notice = `${text('connecting')} ${relay?.trouble ?? ''}`;
   } else if (ownId === null) {
     notice = text('joining');
   } else if (isHostPaused) {
@@ -348,6 +366,7 @@ function stopEverything() {
   ownId = null;
   isHostPaused = false;
   sentUsage = '';
+  recentLines = [];
   passes.discard();
   releaseScreen();
 }
