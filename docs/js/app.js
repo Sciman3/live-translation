@@ -35,7 +35,7 @@ const conversation = new Conversation({
   onMicCheck: showMicCheckLevels,
 });
 const micCheck = new MicCheck();
-const noisePanel = new NoisePanel(thresholdDb => { conversation.gate.thresholdDb = thresholdDb; });
+const noisePanel = new NoisePanel(thresholdsDb => { conversation.gate.thresholdsDb = thresholdsDb; });
 conversation.areMicsSwapped = localStorage.getItem(STORAGE_KEYS.areMicsSwapped) === 'yes';
 const spending = new SpendLimit();
 const ownerLock = new OwnerLock();
@@ -112,11 +112,24 @@ function showHolder() {
   showTexts();
   byId('table').dataset.holder = getHolder();
   noisePanel.apply();
+  setView(getView());
   showSpent();
   showPinButton();
   showMode();
   showStatus();
   if (pausedProblem) showPausedTexts();
+}
+
+/** Flat: the halves face opposite ways. Standing: two columns, both read from one side. */
+function setView(name) {
+  localStorage.setItem(STORAGE_KEYS.tableView, name);
+  byId('table').dataset.view = name;
+  byId('view').textContent = text(name === 'flat' ? 'viewStanding' : 'viewFlat');
+  view.showLatest();
+}
+
+function getView() {
+  return localStorage.getItem(STORAGE_KEYS.tableView) === 'standing' ? 'standing' : 'flat';
 }
 
 function switchLanguage() {
@@ -455,6 +468,8 @@ byId('change-pin').addEventListener('click', async () => {
   await pinScreen.change();
   showPinButton();
 });
+byId('view').addEventListener('click', () => setView(getView() === 'flat' ? 'standing' : 'flat'));
+window.addEventListener('resize', () => view.showLatest());
 byId('swap-mics').addEventListener('click', () => setMicsSwapped(!conversation.areMicsSwapped));
 byId('noise-open').addEventListener('click', () => setMicsOpen(byId('noise').hidden));
 byId('end').addEventListener('click', () => setFinishOpen(byId('finish').hidden));

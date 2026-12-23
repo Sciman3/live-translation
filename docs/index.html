@@ -116,6 +116,7 @@
     <span id="time">0:00</span>
     <span id="cost">US$0.00</span>
     <span id="notice" role="status"></span>
+    <button id="view" type="button" class="wide-only"></button>
     <button type="button" class="language-switch" data-text="otherLanguageShort" data-label="otherLanguage"></button>
     <button id="noise-open" type="button" data-label="micsButton" aria-expanded="false" aria-controls="noise">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg>
@@ -140,15 +141,23 @@
       <span data-text="ignoreQuiet"></span>
       <input id="noise-on" type="checkbox">
     </label>
-    <div class="noise-meters" aria-hidden="true">
-      <span><span data-text="ukrainianMic"></span> <span id="heard-uk"></span></span>
-      <span class="track"><i id="noise-uk"></i></span>
-      <span><span data-text="englishMic"></span> <span id="heard-en"></span></span>
-      <span class="track"><i id="noise-en"></i></span>
-      <span id="noise-line"></span>
+    <div class="noise-mic">
+      <p><span><strong id="noise-name-uk" data-text="ukrainianMic"></strong> <span id="heard-uk"></span></span> <span id="noise-value-uk"></span></p>
+      <div class="noise-meter" aria-hidden="true">
+        <span class="track"><i id="noise-uk"></i></span>
+        <span id="noise-line-uk" class="noise-line"></span>
+      </div>
+      <input id="noise-level-uk" class="noise-level" type="range" step="1" aria-labelledby="noise-name-uk noise-help">
     </div>
-    <input id="noise-level" type="range" step="1" data-label="levelLabel">
-    <p><strong id="noise-value"></strong> <span data-text="levelHelp"></span></p>
+    <div class="noise-mic">
+      <p><span><strong id="noise-name-en" data-text="englishMic"></strong> <span id="heard-en"></span></span> <span id="noise-value-en"></span></p>
+      <div class="noise-meter" aria-hidden="true">
+        <span class="track"><i id="noise-en"></i></span>
+        <span id="noise-line-en" class="noise-line"></span>
+      </div>
+      <input id="noise-level-en" class="noise-level" type="range" step="1" aria-labelledby="noise-name-en noise-help">
+    </div>
+    <p id="noise-help" data-text="levelHelp"></p>
   </section>
 
   <div id="paused" hidden>

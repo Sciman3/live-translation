@@ -28,19 +28,6 @@ body {
 
 /* ---------- Shared screen ---------- */
 
-/* Standing: everyone reads from the same side, one column per language */
-#table[data-view="standing"] {
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-#table[data-view="standing"] .strip { grid-area: 2 / 1 / auto / span 2; padding-bottom: env(safe-area-inset-bottom); }
-#table[data-view="standing"] .half { transform: none; padding-top: env(safe-area-inset-top); }
-#table[data-view="standing"] .half[data-reader] { grid-area: 1 / 2; }
-#table[data-view="standing"][data-holder="en"] .half[data-reader="en"],
-#table[data-view="standing"][data-holder="uk"] .half[data-reader="uk"] { grid-area: 1 / 1; }
-#table[data-view="standing"] .half[data-reader] .lines { padding-bottom: 20px; }
-#table[data-view="standing"] .near-panel { grid-area: 1 / 1 / auto / span 2; justify-content: flex-end; }
-#table[data-view="standing"] .paused-note { transform: none; }
 #cost + #notice { order: 1; }
 #view { margin-left: auto; }
 .strip .language-switch { margin-left: -10px; }

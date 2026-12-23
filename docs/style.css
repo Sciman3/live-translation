@@ -281,15 +281,14 @@ button.outline { border: 2px solid var(--mist); background: none; color: inherit
 #swap-mics { margin-left: auto; min-height: 44px; padding: 0 18px; background: none; color: inherit; font-size: 1.0625rem; }
 #noise-done { min-height: 44px; padding: 0 20px; font-size: 1.0625rem; }
 #noise-on { width: 28px; height: 28px; margin: 0; accent-color: var(--marigold); }
+.noise-mic p { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 /* Inset by half a thumb, so the line stands exactly over the slider's thumb */
-.noise-meters { position: relative; display: grid; gap: 4px; margin: 0 calc(var(--thumb) / 2); font-size: 0.9375rem; }
-.noise-meters .track { width: 100%; height: 14px; }
-/* Labels sit in front of the line, which would otherwise strike through them */
-.noise-meters > span:not(.track, #noise-line) { z-index: 1; justify-self: start; padding-right: 6px; background: var(--deep); }
-#noise-line { position: absolute; top: 0; bottom: -12px; width: 3px; margin-left: -1.5px; background: var(--foam); }
-#noise-level { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; }
-#noise-level::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--mist); }
-#noise-level::-webkit-slider-thumb {
+.noise-meter { position: relative; margin: 0 calc(var(--thumb) / 2); }
+.noise-meter .track { display: block; width: 100%; height: 14px; }
+.noise-line { position: absolute; top: -3px; bottom: -12px; width: 3px; margin-left: -1.5px; background: var(--foam); }
+.noise-level { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; }
+.noise-level::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--mist); }
+.noise-level::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: var(--thumb);
   height: var(--thumb);
@@ -297,7 +296,7 @@ button.outline { border: 2px solid var(--mist); background: none; color: inherit
   border-radius: 50%;
   background: var(--foam);
 }
-#noise-level:disabled { opacity: 0.4; }
+.noise-level:disabled { opacity: 0.4; }
 
 /* ---------- Paused ---------- */
 
@@ -325,3 +324,31 @@ button.outline { border: 2px solid var(--mist); background: none; color: inherit
 .paused-panel h2 { font-size: 1.75rem; line-height: 1.15; }
 .paused-panel p { font-size: 1.125rem; line-height: 1.4; overflow-wrap: anywhere; }
 #resume { min-height: 96px; font-size: 1.75rem; }
+
+/* ---------- Standing view: must come after the flat one, which it changes ---------- */
+
+/* Standing: everyone reads from the same side, one column per language */
+#table[data-view="standing"] {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+#table[data-view="standing"] .strip { grid-area: 2 / 1 / auto / span 2; padding-bottom: env(safe-area-inset-bottom); }
+#table[data-view="standing"] .half { transform: none; padding-top: env(safe-area-inset-top); }
+#table[data-view="standing"] .half[data-reader] { grid-area: 1 / 2; }
+#table[data-view="standing"][data-holder="en"] .half[data-reader="en"],
+#table[data-view="standing"][data-holder="uk"] .half[data-reader="uk"] { grid-area: 1 / 1; }
+#table[data-view="standing"] .half[data-reader] .lines { padding-bottom: 20px; }
+#table[data-view="standing"] .near-panel { grid-area: 1 / 1; } /* the holder's column */
+#table[data-view="standing"] .paused-note { transform: none; }
+#table[data-view="standing"] .said { order: 1; margin-bottom: 14px; }
+#view { margin-left: auto; }
+@media (min-width: 700px) {
+  .strip #view ~ .language-switch { margin-left: -10px; }
+}
+/* Two columns need the width of an iPad */
+@media (max-width: 699px) {
+  #table:not([data-view="standing"]) .wide-only { display: none; }
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  #table[data-view="standing"] .lines { font-size: 5.5vmin; }
+}

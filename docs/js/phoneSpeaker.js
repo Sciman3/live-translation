@@ -181,7 +181,7 @@ export class PhoneSpeaker {
     // Someone holding the button has said clearly that it is them
     const isSomeoneElse = !this.mustHold && this.nearest.isAnotherCloser(ownDb);
     if (isSomeoneElse) this.gate.close();
-    this.gate.thresholdDb = isSomeoneElse ? NOTHING_IS_LOUD_ENOUGH : thresholdDb;
+    this.gate.thresholdsDb = [isSomeoneElse ? NOTHING_IS_LOUD_ENOUGH : thresholdDb];
 
     const ready = this.gate.process({ pcm: [pcm], levelsDb: [levelDb] });
     if (!ready) return;

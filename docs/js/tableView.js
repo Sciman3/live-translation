@@ -40,6 +40,11 @@ export class TableView {
     if (isFollowing) panel.scrollTop = panel.scrollHeight;
   }
 
+  /** After the halves change size. */
+  showLatest() {
+    for (const panel of Object.values(this.panels)) panel.scrollTop = panel.scrollHeight;
+  }
+
   showHeard(speaker, text) {
     const panel = this.heardPanels[speaker];
     panel.textContent = text;

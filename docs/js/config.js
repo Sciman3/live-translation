@@ -34,7 +34,7 @@ export const GUARD_HOLD_CHUNKS = 3;
 // The hold bridges the gaps between words. Keep it in step with bench/audio_utils.py.
 export const GATE_DEFAULT_DB = -36;
 export const GATE_MIN_DB = -60;
-export const GATE_MAX_DB = -20;
+export const GATE_MAX_DB = -10;
 export const GATE_HOLD_CHUNKS = 8;
 
 // The mic step: a mic counts as found after this many 100 ms chunks of speech
@@ -149,6 +149,7 @@ export const STORAGE_KEYS = {
   noiseGate: 'liveTranslation.noiseGate',
   ownerPin: 'liveTranslation.ownerPin',
   room: 'liveTranslation.room',
+  tableView: 'liveTranslation.tableView',
   roomView: 'liveTranslation.roomView',
   person: 'liveTranslation.person',
   personName: 'liveTranslation.personName',

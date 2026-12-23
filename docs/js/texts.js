@@ -56,9 +56,8 @@ export const TEXTS = {
     englishMic: 'English mic:',
     heardLanguage: 'heard {language}',
     heardNothing: 'nothing heard yet',
-    levelLabel: 'Ignore sounds quieter than',
     levelHelp:
-      'Set the line above the background noise and below both voices. ' +
+      'Set each line above the background noise and below that person’s voice. ' +
       'A bar is yellow while its mic is being translated.',
     off: 'Off',
     starting: 'Starting…',
@@ -153,9 +152,8 @@ export const TEXTS = {
     englishMic: 'Англійський мікрофон:',
     heardLanguage: '{language}',
     heardNothing: 'поки тиша',
-    levelLabel: 'Не зважати на звуки, тихіші за',
     levelHelp:
-      'Поставте лінію вище за фоновий шум, але нижче за обидва голоси. ' +
+      'Поставте кожну лінію вище за фоновий шум, але нижче за голос цієї людини. ' +
       'Смужка жовта, коли мова з цього мікрофона перекладається.',
     off: 'Вимкнено',
     starting: 'Запускаємо…',

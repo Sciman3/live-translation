@@ -1,4 +1,5 @@
-// The "Mics" panel: shows what each mic hears, turns the silence gate on or off and sets its level against live meters.
+// The "Mics" panel: shows what each mic hears, turns the silence gate on or off, and sets the
+// level of each mic against its live meter.
 // The choice is kept in this browser.
 
 import { GATE_DEFAULT_DB, GATE_MAX_DB, GATE_MIN_DB, STORAGE_KEYS } from './config.js';
@@ -12,14 +13,22 @@ const LANGUAGE_NAMES = {
   uk: new Intl.DisplayNames(['uk'], { type: 'language' }),
 };
 
-/** @returns {{isOn: boolean, levelDb: number}} */
+const SPEAKERS = ['en', 'uk']; // in the order of the channels
+
+function isLevel(levelDb) {
+  return levelDb >= GATE_MIN_DB && levelDb <= GATE_MAX_DB;
+}
+
+/** @returns {{isOn: boolean, levelsDb: number[]}} */
 function loadSettings() {
-  const defaults = { isOn: true, levelDb: GATE_DEFAULT_DB };
+  const defaults = { isOn: true, levelsDb: SPEAKERS.map(() => GATE_DEFAULT_DB) };
   try {
-    const { isOn, levelDb } = JSON.parse(localStorage.getItem(STORAGE_KEYS.noiseGate)) ?? defaults;
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.noiseGate)) ?? defaults;
+    // Before 2026-12-23 there was one level for both mics
+    const levelsDb = saved.levelsDb ?? SPEAKERS.map(() => saved.levelDb);
     const isValid =
-      typeof isOn === 'boolean' && levelDb >= GATE_MIN_DB && levelDb <= GATE_MAX_DB;
-    return isValid ? { isOn, levelDb } : defaults;
+      typeof saved.isOn === 'boolean' && levelsDb.length === 2 && levelsDb.every(isLevel);
+    return isValid ? { isOn: saved.isOn, levelsDb } : defaults;
   } catch {
     return defaults; // unreadable setting: start again from the default
   }
@@ -32,24 +41,28 @@ function toShare(levelDb) {
 }
 
 export class NoisePanel {
-  /** @param {(thresholdDb: number | null) => void} onChange null means the gate is off */
+  /** @param {(thresholdsDb: (number | null)[]) => void} onChange null: the gate is off */
   constructor(onChange) {
     this.onChange = onChange;
     this.panel = byId('noise');
     this.openButton = byId('noise-open');
     this.toggle = byId('noise-on');
-    this.slider = byId('noise-level');
-    this.bars = [byId('noise-en'), byId('noise-uk')];
-    this.languageLabels = [byId('heard-en'), byId('heard-uk')];
+    this.sliders = SPEAKERS.map(speaker => byId(`noise-level-${speaker}`));
+    this.lines = SPEAKERS.map(speaker => byId(`noise-line-${speaker}`));
+    this.values = SPEAKERS.map(speaker => byId(`noise-value-${speaker}`));
+    this.bars = SPEAKERS.map(speaker => byId(`noise-${speaker}`));
+    this.languageLabels = SPEAKERS.map(speaker => byId(`heard-${speaker}`));
 
-    const { isOn, levelDb } = loadSettings();
+    const { isOn, levelsDb } = loadSettings();
     this.toggle.checked = isOn;
-    this.slider.min = GATE_MIN_DB;
-    this.slider.max = GATE_MAX_DB;
-    this.slider.value = levelDb;
+    this.sliders.forEach((slider, index) => {
+      slider.min = GATE_MIN_DB;
+      slider.max = GATE_MAX_DB;
+      slider.value = levelsDb[index];
+      slider.addEventListener('input', () => this.save());
+    });
 
     this.toggle.addEventListener('change', () => this.save());
-    this.slider.addEventListener('input', () => this.save());
     byId('noise-done').addEventListener('click', () => this.setOpen(false));
     this.apply();
   }
@@ -60,21 +73,24 @@ export class NoisePanel {
   }
 
   save() {
-    const settings = { isOn: this.toggle.checked, levelDb: this.slider.valueAsNumber };
+    const levelsDb = this.sliders.map(slider => slider.valueAsNumber);
+    const settings = { isOn: this.toggle.checked, levelsDb };
     localStorage.setItem(STORAGE_KEYS.noiseGate, JSON.stringify(settings));
     this.apply();
   }
 
   apply() {
     const isOn = this.toggle.checked;
-    const levelDb = this.slider.valueAsNumber;
-    const label = `${levelDb} dB`.replace('-', '−');
-    this.slider.disabled = !isOn;
-    this.slider.setAttribute('aria-valuetext', label);
-    byId('noise-value').textContent = isOn ? label : text('off');
-    byId('noise-line').hidden = !isOn;
-    byId('noise-line').style.left = `${toShare(levelDb) * 100}%`;
-    this.onChange(isOn ? levelDb : null);
+    this.sliders.forEach((slider, index) => {
+      const levelDb = slider.valueAsNumber;
+      const label = `${levelDb} dB`.replace('-', '−');
+      slider.disabled = !isOn;
+      slider.setAttribute('aria-valuetext', label);
+      this.values[index].textContent = isOn ? label : text('off');
+      this.lines[index].hidden = !isOn;
+      this.lines[index].style.left = `${toShare(levelDb) * 100}%`;
+    });
+    this.onChange(this.sliders.map(slider => (isOn ? slider.valueAsNumber : null)));
   }
 
   /** @param {string[]} languages last language heard on each mic, or '' */

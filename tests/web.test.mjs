@@ -100,7 +100,7 @@ function runGate(gate, levels) {
 
 test('silence gate: opens one chunk early, holds 800 ms, then sends silence', () => {
   const gate = new SilenceGate();
-  gate.thresholdDb = -36;
+  gate.thresholdsDb = [-36, -36];
   const quiet = count => Array(count).fill(-40);
   const sent = runGate(gate, [...quiet(3), -36, ...quiet(11)]);
   assert.deepEqual(sent, [0, 0, 1, 1, ...Array(8).fill(1), 0, 0]);

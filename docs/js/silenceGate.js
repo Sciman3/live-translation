@@ -5,8 +5,8 @@ import { GATE_HOLD_CHUNKS } from './config.js';
 
 export class SilenceGate {
   constructor() {
-    /** Level that opens the gate, in dBFS. null turns the gate off. */
-    this.thresholdDb = null;
+    /** Level that opens the gate of each channel, in dBFS. null turns it off. */
+    this.thresholdsDb = [null, null];
     this.reset();
   }
 
@@ -29,7 +29,10 @@ export class SilenceGate {
    *   null for the first chunk, when there is nothing earlier to send
    */
   process({ pcm, levelsDb }) {
-    const isLoud = levelsDb.map(level => this.thresholdDb === null || level >= this.thresholdDb);
+    const isLoud = levelsDb.map((level, channel) => {
+      const thresholdDb = this.thresholdsDb[channel];
+      return thresholdDb === null || level >= thresholdDb;
+    });
     const released = this.previous && this.release(this.previous, isLoud);
     const isOpen = isLoud.map((loud, channel) => this.updateHold(loud, channel));
     this.previous = { pcm, levelsDb, isOpen };

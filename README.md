@@ -32,7 +32,7 @@ Static files in `docs/`, no build step. Test on the Mac with two terminals, then
 
 `?fake` works only on localhost, uses canned translations and never sends a real key. Leave it off to use Gemini.
 
-Each conversation starts by asking which mic is for English. During a conversation, **Mics** swaps the two mics if they are the wrong way round, shows the language each one hears, and sets how loud a mic must be before it is translated. The default is `GATE_DEFAULT_DB` in `docs/js/config.js`.
+Each conversation starts by asking which mic is for English. During a conversation, **Mics** swaps the two mics if they are the wrong way round, shows the language each one hears, and sets for each mic how loud it must be before it is translated. The default is `GATE_DEFAULT_DB` in `docs/js/config.js`.
 
 Small text beside the middle strip shows each speaker what was heard from their own mic, untranslated, so they can spot mistakes.
 
@@ -45,6 +45,8 @@ On the iPhone, share the page server over HTTPS on your tailnet. Port 8443 leave
     /Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --https=8443 http://127.0.0.1:8766
 
 Tests: `node --test tests/*.test.mjs`
+
+**Stand up / Lay flat** (iPad only) switches between two columns read from the same side and two halves that face opposite ways.
 
 ## Own-phones mode
 
