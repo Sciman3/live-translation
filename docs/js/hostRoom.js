@@ -13,8 +13,8 @@ import { createPass } from './passes.js';
 import { RelayClient } from './relayClient.js';
 import { createDoor, createRoom } from './roomCode.js';
 
-const MAX_KEPT_LINES = 60;
-const MAX_CATCH_UP_LINES = 15;
+const MAX_KEPT_LINES = 300; // as heard and translated, so half as many sentences
+const LINES_PER_MESSAGE = 10; // the relay limits both the size and the number of messages
 const LANGUAGES = ['en', 'uk'];
 
 /**
@@ -215,9 +215,12 @@ export class HostRoom {
 
   /** What was said while they were away, but nothing from before they first came. */
   sendMissedLines(person) {
-    const missed = this.lines.filter(({ number }) => number >= person.firstLine);
-    for (const { line } of missed.slice(-MAX_CATCH_UP_LINES)) {
-      this.relay.send({ type: 'line', line }, person.connection);
+    const missed = this.lines
+      .filter(({ number, line }) => number >= person.firstLine && line.lang === person.lang)
+      .map(({ line }) => line);
+    for (let start = 0; start < missed.length; start += LINES_PER_MESSAGE) {
+      const lines = missed.slice(start, start + LINES_PER_MESSAGE);
+      this.relay.send({ type: 'lines', lines }, person.connection);
     }
   }
 

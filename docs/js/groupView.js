@@ -4,14 +4,16 @@
 import { nameFor } from './names.js';
 
 const FOLLOW_DISTANCE_PX = 80; // close enough to the bottom to count as following along
-const MAX_LINES = 40;
+const MAX_LINES = 40; // on the shared screen, which an old iPad has to keep up with
 
 export class GroupView {
   /**
    * @param {HTMLElement} panel
    * @param {'en' | 'uk'} reader
+   * @param {number} maxLines
    */
-  constructor(panel, reader) {
+  constructor(panel, reader, maxLines = MAX_LINES) {
+    this.maxLines = maxLines;
     this.panel = panel;
     this.reader = reader;
     this.people = [];
@@ -53,7 +55,7 @@ export class GroupView {
       element.append(document.createElement('b'), document.createElement('span'));
       this.label(element);
       panel.append(element);
-      if (panel.children.length > MAX_LINES) this.removeOldest();
+      if (panel.children.length > this.maxLines) this.removeOldest();
     }
     element.lastElementChild.textContent = text;
   }

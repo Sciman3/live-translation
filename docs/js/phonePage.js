@@ -8,7 +8,6 @@ import {
   STORAGE_KEYS,
 } from './config.js';
 import { GroupView } from './groupView.js';
-import { takeLastWords } from './heardText.js';
 import { PassHolder } from './passes.js';
 import { PhoneSpeaker } from './phoneSpeaker.js';
 import { RelayClient } from './relayClient.js';
@@ -17,12 +16,12 @@ import { getOther, loadHolder, saveHolder, showTexts, text } from './texts.js';
 
 const CHECK_INTERVAL_MS = 2000;
 const JOIN_RETRY_MS = 3000;
-const OWN_WORDS_CHARACTERS = 80;
+const MAX_SHOWN_LINES = 300; // a long evening, to scroll back through
 const SCREENS = ['no-code', 'speaks', 'details', 'talk', 'message'];
 
 const byId = id => document.getElementById(id);
 
-const view = new GroupView(byId('lines'), 'en');
+const view = new GroupView(byId('lines'), 'en', MAX_SHOWN_LINES);
 const passes = new PassHolder(() => relay?.send({ type: 'pass' }, 'host'));
 const languageNames = {
   en: new Intl.DisplayNames(['en'], { type: 'language' }),
@@ -69,7 +68,7 @@ function chooseLanguage(language) {
   saveHolder(language);
   showTexts();
   view.setReader(language);
-  byId('lines').dataset.empty = text('othersAppearHere');
+  byId('lines').dataset.empty = text('talkAppearsHere');
   byId('name').value = person?.name ?? localStorage.getItem(STORAGE_KEYS.personName) ?? '';
   byId('join-warning').textContent = '';
   showScreen('details');
@@ -170,6 +169,10 @@ function handleMessage(from, message) {
     speaker?.nearest.addReport(message.db);
     return;
   }
+  if (message.type === 'lines' && from === 'host') {
+    for (const line of message.lines) view.show(line);
+    return;
+  }
   if (from !== 'host') return; // everything else is only the shared screen's to say
   lastHeardFromHost = Date.now();
   if (message.type === 'welcome') {
@@ -202,12 +205,11 @@ function handleEnded(reason) {
 }
 
 function sendLine(line) {
-  if (line.lang === person.lang) {
-    byId('said').textContent = takeLastWords(line.text, OWN_WORDS_CHARACTERS);
-    byId('said').parentElement.classList.remove('is-empty');
-  }
   if (line.final) keepLine(line);
-  if (ownId !== null) relay?.send({ type: 'line', line: { ...line, person: ownId } });
+  if (ownId === null) return;
+  const own = { ...line, person: ownId };
+  view.show(own); // the relay does not send it back here
+  relay?.send({ type: 'line', line: own });
 }
 
 function keepLine(line) {
