@@ -89,8 +89,9 @@ button.quiet {
   color: var(--ink);
   font: inherit;
 }
-.page p.spent { margin-top: -12px; color: var(--mist); font-size: 1rem; }
+.page p.spent { margin-top: 8px; color: var(--mist); font-size: 1rem; }
 .page p.spent:empty { display: none; }
+.page p.near-limit { margin-top: -12px; color: var(--marigold); font-weight: 600; text-align: center; }
 button:disabled { opacity: 0.4; }
 .mic-choice {
   display: grid;
@@ -240,6 +241,12 @@ button:disabled { opacity: 0.4; }
   font-size: 1rem;
 }
 .strip svg { display: block; margin: 0 auto; }
+.strip svg[hidden] { display: none; }
+.strip #cost.is-near-limit { color: var(--marigold); }
+/* On a phone there is room for the time or the amount, not both */
+@media (max-width: 699px) {
+  .strip:has(.amount:not([hidden])) #time { display: none; }
+}
 #notice:empty { display: none; }
 .strip .language-switch { margin-left: auto; }
 /* One bar per mic, stacked the way the people sit */

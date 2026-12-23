@@ -144,6 +144,7 @@ test('spending limit: spans conversations, extends on request, resets after hour
     spend.update();
   }
   assert.equal(spend.isReached, false);
+  assert.equal(spend.isNear, true); // 4.5 of 5
   spend.save();
 
   // Reload mid-conversation: the restored meter's 1.5 is not counted twice
@@ -154,14 +155,17 @@ test('spending limit: spans conversations, extends on request, resets after hour
   reloaded.update();
   assert.ok(Math.abs(reloaded.spent - 5.1) < 1e-9);
   assert.equal(reloaded.isReached, true);
+  assert.equal(reloaded.isNear, false); // past it, which has a screen of its own
   reloaded.extend();
   assert.equal(reloaded.isReached, false);
   assert.ok(Math.abs(reloaded.ceiling - 10.1) < 1e-9);
+  assert.equal(reloaded.isNear, false);
 
   t.mock.timers.tick(7 * 3600 * 1000);
   assert.equal(new SpendLimit().spent, 0);
   reloaded.setLimit(0);
   assert.equal(reloaded.isReached, false);
+  assert.equal(reloaded.isNear, false);
 });
 
 test('mic finder: picks the clearly louder mic after 800 ms of speech', () => {

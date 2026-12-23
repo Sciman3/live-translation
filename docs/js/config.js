@@ -54,6 +54,7 @@ export const SLEEP_AFTER_CHUNKS = 200; // 20 s of silence
 
 // Spending limit, US$, shared by all conversations until this long passes without use
 export const SPEND_LIMIT_DEFAULT = 5;
+export const SPEND_NEAR_SHARE = 0.2; // warn when this share of the limit is left
 export const SPEND_RESET_AFTER_MS = 6 * 60 * 60 * 1000;
 
 // Paid-tier prices, US$ per million audio tokens (pricing page, checked 2026-12-21)

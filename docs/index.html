@@ -41,18 +41,22 @@
     <button id="mode-phones" type="button" data-text="modePhones"></button>
   </div>
   <p id="home-body"></p>
-  <label class="limit-row" for="spend-limit">
-    <span data-text="limitLabel"></span>
-    <select id="spend-limit">
-      <option value="1">US$1</option>
-      <option value="2">US$2</option>
-      <option value="5">US$5</option>
-      <option value="10">US$10</option>
-      <option value="20">US$20</option>
-      <option value="0" data-text="noLimit"></option>
-    </select>
-  </label>
-  <p id="spent" class="spent"></p>
+  <button id="usage-open" type="button" class="quiet" data-text="usage" aria-expanded="false" aria-controls="usage"></button>
+  <p id="home-near-limit" class="near-limit" data-text="nearLimit" hidden></p>
+  <div id="usage" hidden>
+    <label class="limit-row" for="spend-limit">
+      <span data-text="limitLabel"></span>
+      <select id="spend-limit">
+        <option value="1">US$1</option>
+        <option value="2">US$2</option>
+        <option value="5">US$5</option>
+        <option value="10">US$10</option>
+        <option value="20">US$20</option>
+        <option value="0" data-text="noLimit"></option>
+      </select>
+    </label>
+    <p id="spent" class="spent"></p>
+  </div>
   <button id="new-conversation" type="button" data-text="newConversation"></button>
   <button id="change-pin" type="button" class="quiet"></button>
   <button id="forget-key" type="button" class="quiet" data-text="removeKey"></button>
@@ -114,7 +118,10 @@
       <span class="track" data-reader="en"><i id="level-en"></i></span>
     </div>
     <span id="time">0:00</span>
-    <span id="cost">US$0.00</span>
+    <button id="cost" type="button">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 18.5a9 9 0 1 1 14 0M12 13l4-4.5"/></svg>
+      <span class="amount" hidden></span>
+    </button>
     <span id="notice" role="status"></span>
     <button id="view" type="button" class="wide-only"></button>
     <button type="button" class="language-switch" data-text="otherLanguageShort" data-label="otherLanguage"></button>
@@ -165,6 +172,7 @@
     <div class="paused-panel" role="alertdialog" aria-labelledby="paused-title" aria-describedby="paused-detail">
       <h2 id="paused-title"></h2>
       <p id="paused-detail"></p>
+      <button id="show-amount" type="button" class="quiet" data-text="showAmount" hidden></button>
       <button id="resume" type="button"></button>
       <button id="change-key" type="button" class="quiet" data-text="changeKey" hidden></button>
       <button id="end-paused" type="button" class="quiet" data-text="endConversation"></button>

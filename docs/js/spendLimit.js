@@ -3,7 +3,12 @@
 // Several short conversations at one event share a total: it starts again after a few hours
 // without use. Only amounts and a time are stored, nothing about what was said.
 
-import { SPEND_LIMIT_DEFAULT, SPEND_RESET_AFTER_MS, STORAGE_KEYS } from './config.js';
+import {
+  SPEND_LIMIT_DEFAULT,
+  SPEND_NEAR_SHARE,
+  SPEND_RESET_AFTER_MS,
+  STORAGE_KEYS,
+} from './config.js';
 
 function isAmount(value) {
   return Number.isFinite(value) && value >= 0;
@@ -33,6 +38,12 @@ export class SpendLimit {
 
   get isReached() {
     return this.limit > 0 && this.spent >= this.ceiling;
+  }
+
+  /** Close enough to warn about, but not there yet. */
+  get isNear() {
+    if (this.limit === 0 || this.isReached) return false;
+    return this.ceiling - this.spent <= this.limit * SPEND_NEAR_SHARE;
   }
 
   /** Start a fresh total if the last use was long ago. */

@@ -1,9 +1,11 @@
 // The shared screen of own-phones mode: the code to join, the conversation, and the money.
 
 import { STORAGE_KEYS } from './config.js';
+import { CostButton } from './costButton.js';
 import { getSavedKey, isUsingFakeServer } from './credentials.js';
 import { GroupView } from './groupView.js';
 import { HostRoom } from './hostRoom.js';
+import { formatAmount } from './meter.js';
 import { nameFor } from './names.js';
 import { OwnerLock } from './ownerLock.js';
 import { PinScreen } from './pinScreen.js';
@@ -22,8 +24,10 @@ const byId = id => document.getElementById(id);
 
 const views = READERS.map(reader => new GroupView(byId(`lines-for-${reader}`), reader));
 const spending = new SpendLimit();
+const costButton = new CostButton(byId('cost'));
 const pinScreen = new PinScreen(new OwnerLock());
 let pausedProblem = null; // what the paused screen is about, while it shows
+let isAmountShown = false; // on the paused screen, once asked for
 let hasStartedShowing = false; // the code gave way to the conversation once
 let drawnUrl = ''; // what the code on screen says
 let wakeLock = null;
@@ -142,17 +146,18 @@ function showHolder() {
 
 function showStatus() {
   const isFine = room.isConnected || room.isPaused;
-  const notice = isFine ? '' : `${text('connecting')} ${room.relay?.trouble ?? ''}`;
+  let notice = '';
+  if (!isFine) {
+    notice = `${text('connecting')} ${room.relay?.trouble ?? ''}`;
+  } else if (spending.isNear && !room.isPaused) {
+    notice = text('nearLimit');
+  }
   byId('notice').textContent = notice;
   byId('invite-notice').textContent = notice;
-  byId('cost').textContent = room.meter.formatCost();
+  costButton.update(room.meter.formatCost(), spending.isNear);
 }
 
 // ---------- Spending and pausing ----------
-
-function formatAmount(amount) {
-  return `US$${amount.toFixed(2)}`;
-}
 
 function checkSpending() {
   if (pausedProblem || room.people.length === 0) return;
@@ -166,6 +171,7 @@ function checkSpending() {
 /** Phones stop using Gemini when they hear of it, or when they stop hearing from here. */
 function pause(problem) {
   pausedProblem = problem;
+  isAmountShown = false;
   room.setPaused(true);
   setFinishOpen(false);
   setInviteOpen(false);
@@ -179,14 +185,18 @@ function showPausedTexts() {
   detail = text(detail);
   if (spending.isReached) {
     title = text('limitTitle');
-    detail = text('limitDetail', {
-      spent: formatAmount(spending.spent),
-      limit: formatAmount(spending.limit),
-    });
+    detail = text('limitDetail');
+    if (isAmountShown) {
+      detail = text('limitAmounts', {
+        spent: formatAmount(spending.spent),
+        limit: formatAmount(spending.limit),
+      });
+    }
   }
   byId('paused-title').textContent = title;
   byId('paused-detail').textContent = detail;
   byId('resume').textContent = text(spending.isReached ? 'continue' : 'resume');
+  byId('show-amount').hidden = !spending.isReached || isAmountShown;
 }
 
 async function resume() {
@@ -281,6 +291,10 @@ byId('keep-talking').addEventListener('click', () => setFinishOpen(false));
 byId('new-room').addEventListener('click', startNewRoom);
 byId('end-conversation').addEventListener('click', goHome);
 byId('end-paused').addEventListener('click', goHome);
+byId('show-amount').addEventListener('click', () => {
+  isAmountShown = true;
+  showPausedTexts();
+});
 byId('resume').addEventListener('click', resume);
 // Safari may only allow the screen lock after a tap
 document.addEventListener('click', () => { if (!wakeLock) keepScreenOn(); });

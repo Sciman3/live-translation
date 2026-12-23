@@ -6,6 +6,11 @@
 
 import { INPUT_PRICE_PER_MILLION, OUTPUT_PRICE_PER_MILLION } from './config.js';
 
+/** For example "US$0.42". */
+export function formatAmount(amount) {
+  return `US$${amount.toFixed(2)}`;
+}
+
 export class Meter {
   constructor(saved = {}) {
     this.conversationSeconds = saved.conversationSeconds ?? 0;
@@ -34,7 +39,7 @@ export class Meter {
   }
 
   formatCost() {
-    return `US$${this.estimatedCost.toFixed(2)}`;
+    return formatAmount(this.estimatedCost);
   }
 
   toJSON() {

@@ -2,8 +2,9 @@
 
 import { STORAGE_KEYS } from './config.js';
 import { Conversation } from './conversation.js';
+import { CostButton } from './costButton.js';
 import { forgetKey, getSavedKey, isUsingFakeServer, saveKey } from './credentials.js';
-import { Meter } from './meter.js';
+import { formatAmount, Meter } from './meter.js';
 import { MicCheck } from './micCheck.js';
 import { NoisePanel } from './noisePanel.js';
 import { OwnerLock } from './ownerLock.js';
@@ -38,6 +39,7 @@ const micCheck = new MicCheck();
 const noisePanel = new NoisePanel(thresholdsDb => { conversation.gate.thresholdsDb = thresholdsDb; });
 conversation.areMicsSwapped = localStorage.getItem(STORAGE_KEYS.areMicsSwapped) === 'yes';
 const spending = new SpendLimit();
+const costButton = new CostButton(byId('cost'));
 const ownerLock = new OwnerLock();
 const pinScreen = new PinScreen(ownerLock);
 spending.follow(conversation.meter);
@@ -45,6 +47,7 @@ let savedLines = [];
 let hiddenAt = null;
 let wakeLock = null;
 let pausedProblem = null; // what the paused screen is about, while it shows
+let isAmountShown = false; // on the paused screen, once asked for
 let usesPhones = false; // the switch on the home screen; the clip-on mics are the main mode
 let isNextPerson = false; // the language question follows a conversation on the same mics
 let saveTimer = null;
@@ -69,9 +72,16 @@ function showHome() {
   showScreen(hasKey ? 'home' : 'setup');
   spending.resetIfStale();
   byId('spend-limit').value = String(spending.limit);
+  setUsageOpen(false);
   showSpent();
   showPinButton();
   showMode();
+}
+
+/** Amounts are out of sight until asked for, so that no guest feels like a burden. */
+function setUsageOpen(isOpen) {
+  byId('usage').hidden = !isOpen;
+  byId('usage-open').setAttribute('aria-expanded', String(isOpen));
 }
 
 function setUsesPhones(isOn) {
@@ -98,6 +108,7 @@ function showPinButton() {
 function showSpent() {
   const amount = formatAmount(spending.spent);
   byId('spent').textContent = spending.spent > 0 ? text('spent', { amount }) : '';
+  byId('home-near-limit').hidden = !spending.isNear;
 }
 
 // ---------- Who is running the app ----------
@@ -157,13 +168,11 @@ function chooseLanguage(language) {
 
 // ---------- Spending ----------
 
-function formatAmount(amount) {
-  return `US$${amount.toFixed(2)}`;
-}
-
 function checkSpending() {
+  const wasNear = spending.isNear;
   spending.update();
   if (spending.isReached) conversation.pause('limit', '');
+  if (spending.isNear !== wasNear) showStatus();
 }
 
 // ---------- Which mic is whose ----------
@@ -256,10 +265,12 @@ async function changeSpendLimit() {
   if (!(await pinScreen.unlock())) return;
   spending.setLimit(chosen);
   select.value = String(spending.limit);
+  showSpent();
 }
 
 function showPaused(problem) {
   pausedProblem = problem;
+  isAmountShown = false;
   showPausedTexts();
   byId('change-key').hidden = problem.kind !== 'refused';
   byId('paused').hidden = false;
@@ -281,14 +292,18 @@ function showPausedTexts() {
   // Whatever the cause, Resume spends more from here, so the limit must be what it says
   if (spending.isReached) {
     title = text('limitTitle');
-    detail = text('limitDetail', {
-      spent: formatAmount(spending.spent),
-      limit: formatAmount(spending.limit),
-    });
+    detail = text('limitDetail');
+    if (isAmountShown) {
+      detail = text('limitAmounts', {
+        spent: formatAmount(spending.spent),
+        limit: formatAmount(spending.limit),
+      });
+    }
   }
   byId('paused-title').textContent = title;
   byId('paused-detail').textContent = detail;
   byId('resume').textContent = text(spending.isReached ? 'continue' : 'resume');
+  byId('show-amount').hidden = !spending.isReached || isAmountShown;
 }
 
 /** Stop, and keep nothing. The caller shows the next screen. */
@@ -350,6 +365,8 @@ function showStatus() {
     notice = text('swappedNotice');
   } else if (!conversation.isUsingReceiver) {
     notice = text('noReceiverNotice');
+  } else if (spending.isNear) {
+    notice = text('nearLimit');
   }
   byId('notice').textContent = notice;
   showMeter();
@@ -357,7 +374,7 @@ function showStatus() {
 
 function showMeter() {
   byId('time').textContent = conversation.meter.formatTime();
-  byId('cost').textContent = conversation.meter.formatCost();
+  costButton.update(conversation.meter.formatCost(), spending.isNear);
 }
 
 function showLevels(levelsDb, isIgnored) {
@@ -463,6 +480,11 @@ byId('mic-cancel').addEventListener('click', cancelStart);
 byId('consent-no').addEventListener('click', cancelStart);
 byId('consent-yes').addEventListener('click', startConversation);
 byId('resume').addEventListener('click', resumeConversation);
+byId('show-amount').addEventListener('click', () => {
+  isAmountShown = true;
+  showPausedTexts();
+});
+byId('usage-open').addEventListener('click', () => setUsageOpen(byId('usage').hidden));
 byId('spend-limit').addEventListener('change', changeSpendLimit);
 byId('change-pin').addEventListener('click', async () => {
   await pinScreen.change();

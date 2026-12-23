@@ -21,6 +21,8 @@ export const TEXTS = {
     homeBody:
       'Plug in the receiver and set it to Stereo. Each of you wears one mic. ' +
       'Lay this screen between you.',
+    usage: 'Usage and limit',
+    nearLimit: 'Close to the limit',
     limitLabel: 'Pause when spending reaches',
     noLimit: 'No limit',
     spent: 'About {amount} used so far.',
@@ -71,8 +73,10 @@ export const TEXTS = {
       'Not using the DJI mics. Plug in the receiver, then go back and start again.',
     pausedTitle: 'Translation is paused',
     refusedTitle: 'Gemini refused the connection',
-    limitTitle: 'Spending limit reached',
-    limitDetail: 'About {spent} used so far. Continue allows another {limit}.',
+    limitTitle: 'Paused at the limit',
+    limitDetail: 'Continue allows the same amount again.',
+    showAmount: 'Show amount',
+    limitAmounts: 'About {spent} used so far. Continue allows another {limit}.',
     resume: 'Resume',
     changeKey: 'Use a different key',
     micNotAllowed:
@@ -82,7 +86,7 @@ export const TEXTS = {
     micDisconnected: 'The microphone was disconnected.',
     micNotBack: 'The microphone did not come back.',
     pageReloaded: 'The page was reloaded. Tap to carry on.',
-    limitRaised: 'More spending is allowed. Tap to carry on.',
+    limitRaised: 'The limit is raised. Tap to carry on.',
     pinSet: 'Set an owner PIN',
     pinChange: 'Change owner PIN',
     pinLabel: 'PIN',
@@ -117,6 +121,8 @@ export const TEXTS = {
     homeBody:
       'Під’єднайте приймач і ввімкніть на ньому режим Stereo. Кожен із вас чіпляє один ' +
       'мікрофон. Покладіть цей екран між собою.',
+    usage: 'Використання і ліміт',
+    nearLimit: 'Ліміт майже досягнуто',
     limitLabel: 'Зупинити, коли витрати досягнуть',
     noLimit: 'Без обмеження',
     spent: 'Уже витрачено приблизно {amount}.',
@@ -167,8 +173,10 @@ export const TEXTS = {
       'Мікрофони DJI не використовуються. Під’єднайте приймач, поверніться назад і почніть знову.',
     pausedTitle: 'Переклад призупинено',
     refusedTitle: 'Gemini відхилив з’єднання',
-    limitTitle: 'Досягнуто ліміту витрат',
-    limitDetail:
+    limitTitle: 'Пауза: досягнуто ліміту',
+    limitDetail: '«Продовжити» дозволить використати ще стільки само.',
+    showAmount: 'Показати суму',
+    limitAmounts:
       'Уже витрачено приблизно {spent}. «Продовжити» дозволить витратити ще {limit}.',
     resume: 'Відновити',
     changeKey: 'Використати інший ключ',
@@ -179,7 +187,7 @@ export const TEXTS = {
     micDisconnected: 'Мікрофон від’єднався.',
     micNotBack: 'Мікрофон не відновив роботу.',
     pageReloaded: 'Сторінку перезавантажено. Торкніться, щоб продовжити.',
-    limitRaised: 'Додаткові витрати дозволено. Торкніться, щоб продовжити.',
+    limitRaised: 'Ліміт збільшено. Торкніться, щоб продовжити.',
     pinSet: 'Встановити PIN-код власника',
     pinChange: 'Змінити PIN-код власника',
     pinLabel: 'PIN-код',
