@@ -4,7 +4,7 @@
 import { nameFor } from './names.js';
 
 const FOLLOW_DISTANCE_PX = 80; // close enough to the bottom to count as following along
-const MAX_LINES = 60;
+const MAX_LINES = 40;
 
 export class GroupView {
   /**
@@ -15,6 +15,9 @@ export class GroupView {
     this.panel = panel;
     this.reader = reader;
     this.people = [];
+    /** @type {Map<string, HTMLElement>} */
+    this.elements = new Map();
+    this.isScrollDue = false;
     this.ownId = null; // on a phone: the person holding it
   }
 
@@ -37,25 +40,42 @@ export class GroupView {
   /** @param {{person: number, id: string, lang: string, text: string}} line */
   show({ person, id, lang, text }) {
     if (lang !== this.reader) return;
+    this.followSoon();
     const { panel } = this;
-    const isFollowing =
-      panel.scrollHeight - panel.scrollTop - panel.clientHeight < FOLLOW_DISTANCE_PX;
-
     const key = `${person}-${id}`;
-    let element = [...panel.children].find(child => child.dataset.key === key);
+    let element = this.elements.get(key);
     if (!element) {
       element = document.createElement('p');
+      this.elements.set(key, element);
       element.dataset.key = key;
       element.dataset.person = person;
       element.classList.toggle('own', person === this.ownId);
       element.append(document.createElement('b'), document.createElement('span'));
       this.label(element);
       panel.append(element);
-      if (panel.children.length > MAX_LINES) panel.firstElementChild.remove();
+      if (panel.children.length > MAX_LINES) this.removeOldest();
     }
     element.lastElementChild.textContent = text;
+  }
+
+  removeOldest() {
+    const oldest = this.panel.firstElementChild;
+    this.elements.delete(oldest.dataset.key);
+    oldest.remove();
+  }
+
+  /** Scroll at most once per frame, however many words arrive: measuring is slow. */
+  followSoon() {
+    if (this.isScrollDue) return;
+    const { panel } = this;
     // Do not pull the text away from someone who scrolled back to reread
-    if (isFollowing) panel.scrollTop = panel.scrollHeight;
+    const distance = panel.scrollHeight - panel.scrollTop - panel.clientHeight;
+    if (distance >= FOLLOW_DISTANCE_PX) return;
+    this.isScrollDue = true;
+    requestAnimationFrame(() => {
+      this.isScrollDue = false;
+      this.showLatest();
+    });
   }
 
   showLatest() {
@@ -63,6 +83,7 @@ export class GroupView {
   }
 
   clear() {
+    this.elements.clear();
     this.panel.replaceChildren();
   }
 }

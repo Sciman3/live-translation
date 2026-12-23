@@ -2,11 +2,8 @@
 
 import {
   HOST_MISSING_AFTER_MS,
-  ROOM_GATE_MAX_DB,
-  ROOM_GATE_MIN_DB,
-  ROOM_MARGIN_DEFAULT_DB,
-  ROOM_MARGIN_MAX_DB,
-  ROOM_MARGIN_MIN_DB,
+  PHONE_METER_MAX_DB,
+  PHONE_METER_MIN_DB,
   STORAGE_KEYS,
 } from './config.js';
 import { GroupView } from './groupView.js';
@@ -118,6 +115,9 @@ function createSpeaker(lang) {
   const created = new PhoneSpeaker(lang, passes, {
     onLine: sendLine,
     onLevel: showLevel,
+    onVoice: db => {
+      if (ownId !== null) relay?.sendToPhones({ type: 'voice', db: Math.round(db) });
+    },
     onStatus: showStatus,
     onMicLost: () => {
       // iOS may take the mic while the page is hidden; coming back asks for it again
@@ -129,7 +129,7 @@ function createSpeaker(lang) {
     },
   });
   created.mic.reducesNoise = byId('reduce-noise').checked;
-  created.roomGate.marginDb = byId('margin').valueAsNumber;
+  created.roomGate.fixedDb = byId('gate-auto').checked ? null : byId('gate').valueAsNumber;
   return created;
 }
 
@@ -162,6 +162,10 @@ function askToJoin() {
 function handleMessage(from, message) {
   if (message.type === 'line') {
     view.show(message.line);
+    return;
+  }
+  if (message.type === 'voice') {
+    speaker?.nearest.addReport(message.db);
     return;
   }
   if (from !== 'host') return; // everything else is only the shared screen's to say
@@ -290,15 +294,37 @@ function showStatus() {
 
 /** Where a level falls on the bar, from 0 to 1. */
 function toShare(levelDb) {
-  const share = (levelDb - ROOM_GATE_MIN_DB) / (ROOM_GATE_MAX_DB - ROOM_GATE_MIN_DB);
+  const share = (levelDb - PHONE_METER_MIN_DB) / (PHONE_METER_MAX_DB - PHONE_METER_MIN_DB);
   return Math.max(0, Math.min(1, share));
 }
 
 function showLevel({ levelDb, thresholdDb, isSending }) {
   byId('level').style.transform = `scaleX(${toShare(levelDb)})`;
   byId('level').classList.toggle('ignored', !isSending);
-  byId('level-line').hidden = speaker.mustHold || speaker.isMuted;
-  byId('level-line').style.left = `${toShare(thresholdDb ?? ROOM_GATE_MIN_DB) * 100}%`;
+  const usesGate = Number.isFinite(thresholdDb); // not while muted or holding the button
+  byId('gate-line').hidden = !usesGate;
+  if (!usesGate) return;
+  // On automatic the slider follows the room, so line and thumb are always the same thing
+  if (byId('gate-auto').checked) byId('gate').value = thresholdDb;
+  byId('gate-line').style.left = `${toShare(byId('gate').valueAsNumber) * 100}%`;
+}
+
+function loadGate() {
+  const saved = localStorage.getItem(STORAGE_KEYS.phoneGate);
+  byId('gate').min = PHONE_METER_MIN_DB;
+  byId('gate').max = PHONE_METER_MAX_DB;
+  byId('gate-auto').checked = saved === null;
+  if (saved !== null) byId('gate').value = saved;
+}
+
+/** Moving the slider takes over from automatic. */
+function setGate(isAutomatic) {
+  const levelDb = byId('gate').valueAsNumber;
+  byId('gate-auto').checked = isAutomatic;
+  speaker.roomGate.fixedDb = isAutomatic ? null : levelDb;
+  byId('gate-line').style.left = `${toShare(levelDb) * 100}%`;
+  if (isAutomatic) localStorage.removeItem(STORAGE_KEYS.phoneGate);
+  else localStorage.setItem(STORAGE_KEYS.phoneGate, levelDb);
 }
 
 async function changeNoiseReduction() {
@@ -396,6 +422,7 @@ byId('leave').addEventListener('click', leave);
 byId('settings-open').addEventListener('click', () => {
   byId('settings').hidden = !byId('settings').hidden;
   byId('settings-open').setAttribute('aria-expanded', String(!byId('settings').hidden));
+  view.showLatest(); // the text has less room now
 });
 byId('mode-free').addEventListener('click', () => setMustHold(false));
 byId('mode-hold').addEventListener('click', () => setMustHold(true));
@@ -409,20 +436,18 @@ for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   byId('talk-button').addEventListener(name, () => setHolding(false));
 }
 byId('talk-button').addEventListener('contextmenu', event => event.preventDefault());
-byId('margin').min = ROOM_MARGIN_MIN_DB;
-byId('margin').max = ROOM_MARGIN_MAX_DB;
-byId('margin').value = ROOM_MARGIN_DEFAULT_DB;
-byId('margin').addEventListener('input', event => {
-  speaker.roomGate.marginDb = event.target.valueAsNumber;
-});
+byId('gate').addEventListener('input', () => setGate(false));
+byId('gate-auto').addEventListener('change', event => setGate(event.target.checked));
 byId('reduce-noise').addEventListener('change', changeNoiseReduction);
 document.addEventListener('visibilitychange', handleVisibilityChange);
+window.addEventListener('resize', () => view.showLatest());
 // Another code scanned into the same tab
 window.addEventListener('hashchange', () => location.reload());
 
 function begin() {
   loadHolder();
   showTexts();
+  loadGate();
   code = readJoinCode(location.hash);
   if (!code) {
     showScreen('no-code');

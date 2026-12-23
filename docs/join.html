@@ -17,6 +17,25 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="phones.css">
+<!-- All of them at once, instead of one after another -->
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/groupView.js">
+<link rel="modulepreload" href="js/names.js">
+<link rel="modulepreload" href="js/heardText.js">
+<link rel="modulepreload" href="js/passes.js">
+<link rel="modulepreload" href="js/credentials.js">
+<link rel="modulepreload" href="js/liveSession.js">
+<link rel="modulepreload" href="js/handoffText.js">
+<link rel="modulepreload" href="js/phoneSpeaker.js">
+<link rel="modulepreload" href="js/captions.js">
+<link rel="modulepreload" href="js/micCapture.js">
+<link rel="modulepreload" href="js/nearestPhone.js">
+<link rel="modulepreload" href="js/roomCode.js">
+<link rel="modulepreload" href="js/roomGate.js">
+<link rel="modulepreload" href="js/silenceGate.js">
+<link rel="modulepreload" href="js/relayClient.js">
+<link rel="modulepreload" href="js/texts.js">
+<link rel="modulepreload" href="js/phoneTexts.js">
 <script type="module" src="js/phonePage.js"></script>
 </head>
 <body>
@@ -56,10 +75,17 @@
   <div id="lines" class="lines named" aria-live="polite"></div>
   <p class="said is-empty"><span data-text="youSaid"></span> <span id="said"></span></p>
   <div class="talk-controls">
-    <span class="track"><i id="level"></i><b id="level-line"></b></span>
+    <div class="gate-meter">
+      <span class="track"><i id="level"></i></span>
+      <b id="gate-line"></b>
+    </div>
     <section id="settings" hidden>
-      <input id="margin" type="range" step="1" data-label="ignoreLevel">
+      <input id="gate" type="range" step="1" data-label="ignoreLevel">
       <p data-text="ignoreHelp"></p>
+      <label class="noise-row">
+        <span data-text="gateAuto"></span>
+        <input id="gate-auto" type="checkbox">
+      </label>
       <label class="noise-row">
         <span data-text="reduceNoise"></span>
         <input id="reduce-noise" type="checkbox">

@@ -16,6 +16,11 @@ export class SilenceGate {
     this.previous = null;
   }
 
+  /** Do not wait for the hold time: what follows is somebody else. */
+  close() {
+    this.holdRemaining = [0, 0];
+  }
+
   /**
    * Takes the newest 100 ms and returns the 100 ms before it, ready to send. The short delay
    * lets the gate open just before the first loud chunk, which keeps the start of a word.

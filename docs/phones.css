@@ -68,10 +68,47 @@ body {
 #people:empty { display: none; }
 #people li { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 #people b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#people small { color: var(--mist); font-size: 0.9375rem; }
+/* Short of room, the state gives way before the name */
+#people small { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mist); font-size: 0.9375rem; }
 #people button { min-height: 44px; margin-left: auto; padding: 0 4px; font-size: 1rem; }
 .invite-people .warning { color: var(--marigold); font-weight: 600; }
 .invite-people .warning:empty { display: none; }
+
+#invite-close { display: none; }
+
+/* During a conversation: a small card over the oldest lines, never over the newest */
+#invite.is-card {
+  inset: calc(env(safe-area-inset-top) + 12px) 12px auto auto;
+  flex-flow: column nowrap;
+  gap: 12px;
+  width: 280px;
+  max-height: calc(100% - 100px);
+  padding: 16px;
+  border-radius: 20px;
+  border: 2px solid var(--mist);
+}
+/* Flat: the oldest lines are in the middle. On the left, clear of the buttons */
+#table[data-view="flat"] ~ #invite.is-card { inset: 50% auto auto 12px; transform: translateY(-50%); }
+.is-card > * { flex: none; }
+.is-card .invite-code { gap: 2px; }
+.is-card .invite-code h1 { padding: 0 40px; font-size: 1.0625rem; }
+.is-card #qr { width: 240px; margin-top: 8px; border-radius: 12px; }
+.is-card .invite-people { gap: 6px; width: 100%; font-size: 1.0625rem; }
+.is-card #people { gap: 0; }
+.is-card #people li { min-height: 44px; }
+.is-card :is(.language-switch, #show-conversation, #close-room) { display: none; }
+.is-card #invite-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  color: var(--foam);
+}
 
 /* ---------- Phones ---------- */
 
@@ -103,14 +140,18 @@ body {
   padding: 12px 20px calc(env(safe-area-inset-bottom) + 16px);
   background: var(--ink);
 }
-.talk-controls .track { position: relative; width: 100%; height: 14px; }
-#level-line { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--foam); }
+/* Inset by half a thumb, so the line stands exactly over the slider's thumb */
+.talk-controls { --thumb: 34px; }
+.gate-meter { position: relative; margin: 0 calc(var(--thumb) / 2); }
+.gate-meter .track { display: block; width: 100%; height: 14px; }
+#gate-line { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; background: var(--foam); }
+.talk-controls:has(#settings:not([hidden])) #gate-line { bottom: -26px; }
 #settings { display: grid; gap: 6px; }
 #settings p { font-size: 1rem; line-height: 1.35; }
-#margin { --thumb: 34px; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; }
-#margin::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--mist); }
-#margin::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -14px; border-radius: 50%; background: var(--foam); }
-#reduce-noise { width: 28px; height: 28px; margin: 0; accent-color: var(--marigold); }
+#gate { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; }
+#gate::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--mist); }
+#gate::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -14px; border-radius: 50%; background: var(--foam); }
+#gate-auto, #reduce-noise { width: 28px; height: 28px; margin: 0; accent-color: var(--marigold); }
 .talk-controls .modes { background: var(--deep); }
 #talk-button { min-height: 76px; font-size: 1.375rem; }
 #talk-button.is-hold { min-height: 120px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

@@ -118,11 +118,19 @@ export const PASS_HANDOFF_MS = 2 * 60 * 1000; // move to a new session this long
 // quiet moments of the last 10 s. Not yet tuned on real phones in a loud room.
 export const ROOM_LEVEL_CHUNKS = 100;
 export const ROOM_LEVEL_SHARE = 0.1;
-export const ROOM_MARGIN_DEFAULT_DB = 12;
-export const ROOM_MARGIN_MIN_DB = 4;
-export const ROOM_MARGIN_MAX_DB = 28;
+export const ROOM_MARGIN_DB = 12;
 export const ROOM_GATE_MIN_DB = -62;
 export const ROOM_GATE_MAX_DB = -14;
+// The ends of the level bar on a phone, and of the slider under it
+export const PHONE_METER_MIN_DB = -62;
+export const PHONE_METER_MAX_DB = 0;
+
+// Every phone hears everybody, so the phones tell each other how far a voice stands out from
+// the room. A phone stays silent while another hears the voice better by the margin.
+export const NEAREST_MARGIN_DB = 3; // more: two people at once still both get through
+export const NEAREST_WAIT_CHUNKS = 3; // hold speech 0.3 s, for the other phones' reports
+export const NEAREST_REPORT_VALID_MS = 500;
+export const NEAREST_REPORT_MIN_DB = 6; // quieter than this over the room is not a voice
 
 // How long to wait for the mic to deliver audio again after returning to the page
 export const AUDIO_RETURN_TIMEOUT_MS = 1500;
@@ -142,4 +150,5 @@ export const STORAGE_KEYS = {
   roomView: 'liveTranslation.roomView',
   person: 'liveTranslation.person',
   personName: 'liveTranslation.personName',
+  phoneGate: 'liveTranslation.phoneGate',
 };

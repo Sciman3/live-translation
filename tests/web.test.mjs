@@ -9,6 +9,7 @@ import { CaptionFeed, LineBuilder } from '../docs/js/captions.js';
 import { Meter } from '../docs/js/meter.js';
 import { SpendLimit } from '../docs/js/spendLimit.js';
 import { toLatin } from '../docs/js/names.js';
+import { NearestPhone } from '../docs/js/nearestPhone.js';
 import { PassHolder } from '../docs/js/passes.js';
 import { createRoom, importKey, readJoinCode, seal, toJoinCode, unseal } from '../docs/js/roomCode.js';
 import { RoomGate } from '../docs/js/roomGate.js';
@@ -312,4 +313,25 @@ test('passes: asks early, counts uses, and waits when there is none', async t =>
   const noAnswer = passes.getUrl();
   t.mock.timers.tick(8001);
   await assert.rejects(noAnswer);
+});
+
+test('room gate: a level set by hand stays put', () => {
+  const gate = new RoomGate();
+  gate.fixedDb = -5;
+  for (let i = 0; i < 100; i += 1) gate.add(-35);
+  assert.equal(gate.add(-60), -5);
+  assert.equal(gate.getAboveRoom(-20), 15, 'still measures the room, for the other phones');
+});
+
+test('nearest phone: gives way only to a clearly closer one, and only for a moment', t => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const nearest = new NearestPhone();
+  assert.equal(nearest.isAnotherCloser(10), false, 'nobody else heard it');
+  nearest.addReport(20);
+  assert.equal(nearest.isAnotherCloser(10), true);
+  assert.equal(nearest.isAnotherCloser(18), false, 'both are talking');
+  assert.equal(nearest.isAnotherCloser(30), false);
+  now = 600;
+  assert.equal(nearest.isAnotherCloser(10), false, 'they stopped');
 });

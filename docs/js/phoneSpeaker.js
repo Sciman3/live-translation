@@ -1,10 +1,17 @@
 // One person's own phone: mic -> gate -> Gemini -> lines of what they said and its translation.
 // The clip-on mics have their own version of this, for two people at once, in conversation.js.
 
-import { HANDOFF_QUIET_DB, PASS_HANDOFF_MS, SWAP_SUSPECT_CHARACTERS } from './config.js';
+import {
+  HANDOFF_QUIET_DB,
+  NEAREST_REPORT_MIN_DB,
+  NEAREST_WAIT_CHUNKS,
+  PASS_HANDOFF_MS,
+  SWAP_SUSPECT_CHARACTERS,
+} from './config.js';
 import { LineBuilder } from './captions.js';
 import { LiveSession } from './liveSession.js';
 import { MicCapture } from './micCapture.js';
+import { NearestPhone } from './nearestPhone.js';
 import { randomCode } from './roomCode.js';
 import { RoomGate } from './roomGate.js';
 import { SilenceGate } from './silenceGate.js';
@@ -21,6 +28,7 @@ export class PhoneSpeaker {
    *   handlers.onLine words as heard, or translated: `lang` says which
    * @param {(level: {levelDb: number, thresholdDb: number, isSending: boolean}) => void}
    *   handlers.onLevel every 100 ms
+   * @param {(aboveRoomDb: number) => void} handlers.onVoice for the other phones to compare
    * @param {() => void} handlers.onStatus
    * @param {() => void} handlers.onMicLost
    * @param {(reason: string) => void} handlers.onRefused Google keeps refusing
@@ -42,6 +50,9 @@ export class PhoneSpeaker {
 
     this.roomGate = new RoomGate();
     this.gate = new SilenceGate();
+    this.nearest = new NearestPhone();
+    this.waiting = []; // the newest chunks, until the other phones have reported
+    this.isSending = false;
     this.mic = new MicCapture({
       onChunk: chunk => this.handleChunk(chunk),
       onLost: () => handlers.onMicLost(),
@@ -112,12 +123,13 @@ export class PhoneSpeaker {
   async start() {
     await this.mic.start();
     this.gate.reset();
+    this.waiting = [];
   }
 
   /** Must be called from a tap. */
   async setReducesNoise(reducesNoise) {
     this.mic.reducesNoise = reducesNoise;
-    this.roomGate.levels = [];
+    this.roomGate.reset();
     await this.start();
   }
 
@@ -153,17 +165,30 @@ export class PhoneSpeaker {
 
   handleChunk({ pcm, levelsDb }) {
     const levelDb = levelsDb[0];
-    this.gate.thresholdDb = this.getThreshold(levelDb);
-    const ready = this.gate.process({ pcm: [pcm[0]], levelsDb: [levelDb] });
+    const thresholdDb = this.getThreshold(levelDb);
+    const aboveRoomDb = this.roomGate.getAboveRoom(levelDb);
+    // Also while muted: the others should still know whose voice it is
+    if (aboveRoomDb >= NEAREST_REPORT_MIN_DB) this.handlers.onVoice(aboveRoomDb);
+
+    this.waiting.push({ pcm: pcm[0], levelDb, thresholdDb, aboveRoomDb });
+    if (this.waiting.length > NEAREST_WAIT_CHUNKS) this.sendOldest();
+    this.handlers.onLevel({ levelDb, thresholdDb, isSending: this.isSending });
+  }
+
+  sendOldest() {
+    const ownDb = Math.max(...this.waiting.map(({ aboveRoomDb }) => aboveRoomDb));
+    const { pcm, levelDb, thresholdDb } = this.waiting.shift();
+    // Someone holding the button has said clearly that it is them
+    const isSomeoneElse = !this.mustHold && this.nearest.isAnotherCloser(ownDb);
+    if (isSomeoneElse) this.gate.close();
+    this.gate.thresholdDb = isSomeoneElse ? NOTHING_IS_LOUD_ENOUGH : thresholdDb;
+
+    const ready = this.gate.process({ pcm: [pcm], levelsDb: [levelDb] });
     if (!ready) return;
     const isSilent = ready.isClosed[0];
     const isQuiet = isSilent || ready.levelsDb[0] < HANDOFF_QUIET_DB;
     this.session.sendAudio(ready.pcm[0], isQuiet, isSilent);
-    this.handlers.onLevel({
-      levelDb,
-      thresholdDb: this.gate.thresholdDb,
-      isSending: this.isAllowed && !isSilent,
-    });
+    this.isSending = this.isAllowed && !isSilent;
   }
 
   /** @returns {Promise<boolean>} false if the mic needs a tap to start again */

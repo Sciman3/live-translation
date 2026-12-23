@@ -17,6 +17,24 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="phones.css">
+<!-- All of them at once, instead of one after another -->
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/credentials.js">
+<link rel="modulepreload" href="js/groupView.js">
+<link rel="modulepreload" href="js/names.js">
+<link rel="modulepreload" href="js/hostRoom.js">
+<link rel="modulepreload" href="js/meter.js">
+<link rel="modulepreload" href="js/passes.js">
+<link rel="modulepreload" href="js/liveSession.js">
+<link rel="modulepreload" href="js/handoffText.js">
+<link rel="modulepreload" href="js/relayClient.js">
+<link rel="modulepreload" href="js/roomCode.js">
+<link rel="modulepreload" href="js/ownerLock.js">
+<link rel="modulepreload" href="js/pinScreen.js">
+<link rel="modulepreload" href="js/texts.js">
+<link rel="modulepreload" href="js/phoneTexts.js">
+<link rel="modulepreload" href="js/spendLimit.js">
+<link rel="modulepreload" href="js/vendor/qrcode.mjs">
 <script type="module" src="js/hostPage.js"></script>
 </head>
 <body>
@@ -36,7 +54,7 @@
     <span id="notice" role="status"></span>
     <button id="view" type="button"></button>
     <button type="button" class="language-switch" data-text="otherLanguageShort" data-label="otherLanguage"></button>
-    <button id="people-open" type="button"></button>
+    <button id="people-open" type="button" aria-controls="invite"></button>
     <button id="end" type="button" data-text="end" aria-expanded="false" aria-controls="finish"></button>
   </div>
 
@@ -61,6 +79,9 @@
 </main>
 
 <div id="invite" hidden>
+  <button id="invite-close" type="button" data-label="hideCode">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+  </button>
   <div class="invite-code">
     <h1 lang="uk">Скануйте, щоб приєднатися</h1>
     <h1 lang="en">Scan to join</h1>

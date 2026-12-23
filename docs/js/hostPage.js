@@ -25,6 +25,7 @@ const spending = new SpendLimit();
 const pinScreen = new PinScreen(new OwnerLock());
 let pausedProblem = null; // what the paused screen is about, while it shows
 let hasStartedShowing = false; // the code gave way to the conversation once
+let drawnUrl = ''; // what the code on screen says
 let wakeLock = null;
 
 const room = new HostRoom({
@@ -46,8 +47,11 @@ function getJoinUrl() {
 }
 
 function drawCode() {
+  const url = getJoinUrl();
+  if (url === drawnUrl) return;
+  drawnUrl = url;
   const code = qrcode(0, 'M'); // 0: as small as the text allows
-  code.addData(getJoinUrl());
+  code.addData(url);
   code.make();
   const count = code.getModuleCount();
   const canvas = byId('qr');
@@ -66,9 +70,12 @@ function drawCode() {
   }
 }
 
+/** The whole screen before the conversation, a small card beside it afterwards. */
 function setInviteOpen(isOpen) {
-  byId('invite').hidden = !isOpen;
   if (!isOpen) hasStartedShowing = true;
+  byId('invite').hidden = !isOpen;
+  byId('invite').classList.toggle('is-card', hasStartedShowing);
+  byId('people-open').setAttribute('aria-expanded', String(isOpen));
 }
 
 // ---------- People ----------
@@ -200,6 +207,7 @@ async function resume() {
 // ---------- Ending ----------
 
 function setFinishOpen(isOpen) {
+  if (isOpen) setInviteOpen(false);
   byId('finish').hidden = !isOpen;
   byId('end').setAttribute('aria-expanded', String(isOpen));
 }
@@ -263,7 +271,8 @@ for (const button of document.querySelectorAll('.language-switch')) {
   });
 }
 byId('view').addEventListener('click', () => setView(getView() === 'flat' ? 'standing' : 'flat'));
-byId('people-open').addEventListener('click', () => setInviteOpen(true));
+byId('people-open').addEventListener('click', () => setInviteOpen(byId('invite').hidden));
+byId('invite-close').addEventListener('click', () => setInviteOpen(false));
 byId('show-conversation').addEventListener('click', () => setInviteOpen(false));
 byId('close-room').addEventListener('click', goHome);
 byId('end').addEventListener('click', () => setFinishOpen(byId('finish').hidden));
@@ -287,7 +296,8 @@ async function begin() {
     spending.follow(room.meter);
     showHolder();
     for (const { line } of room.lines) for (const view of views) view.show(line);
-    setInviteOpen(room.people.length === 0);
+    hasStartedShowing = room.people.length > 0;
+    setInviteOpen(!hasStartedShowing);
     // A pause for the limit, or for Google's refusal, still stands
     if (room.isPaused) pause({ title: 'pausedTitle', detail: 'pageReloaded' });
   } else {

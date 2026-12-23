@@ -9,6 +9,9 @@ const PONG_TIMEOUT_MS = 6000;
 // Also in relay/src/index.js. After these there is no point in connecting again.
 export const FINAL_CLOSE = { 4001: 'ended', 4003: 'removed', 4004: 'full', 4005: 'replaced' };
 
+// Marks messages that only matter to the phones, so that the host need not decrypt them
+const PHONES_ONLY = '~';
+
 export class RelayClient {
   /**
    * @param {{roomId: string, key: string, secret?: string}} room with the secret for the host
@@ -123,9 +126,11 @@ export class RelayClient {
   }
 
   async deliver({ from, data }) {
+    const isForPhones = data.startsWith(PHONES_ONLY);
+    if (isForPhones && this.room.secret) return;
     let message;
     try {
-      message = await unseal(await this.keyReady, data);
+      message = await unseal(await this.keyReady, isForPhones ? data.slice(1) : data);
     } catch {
       return; // not from someone with the code
     }
@@ -137,6 +142,14 @@ export class RelayClient {
     this.sending = this.sending.then(async () => {
       const data = await seal(await this.keyReady, message);
       if (this.isOpen) this.socket.send(JSON.stringify({ to, data }));
+    });
+  }
+
+  /** To the other phones, many times a second. */
+  sendToPhones(message) {
+    this.sending = this.sending.then(async () => {
+      const data = PHONES_ONLY + (await seal(await this.keyReady, message));
+      if (this.isOpen) this.socket.send(JSON.stringify({ to: 'all', data }));
     });
   }
 
