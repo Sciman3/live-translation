@@ -29,6 +29,7 @@ const pinScreen = new PinScreen(new OwnerLock());
 let pausedProblem = null; // what the paused screen is about, while it shows
 let isAmountShown = false; // on the paused screen, once asked for
 let hasStartedShowing = false; // the code gave way to the conversation once
+let isConversationHidden = sessionStorage.getItem(STORAGE_KEYS.isRoomHidden) === 'yes';
 let drawnUrl = ''; // what the code on screen says
 let wakeLock = null;
 
@@ -74,12 +75,40 @@ function drawCode() {
   }
 }
 
-/** The whole screen before the conversation, a small card beside it afterwards. */
+/** The whole screen before the conversation or while that is hidden, otherwise a small card. */
 function setInviteOpen(isOpen) {
   if (!isOpen) hasStartedShowing = true;
   byId('invite').hidden = !isOpen;
-  byId('invite').classList.toggle('is-card', hasStartedShowing);
+  byId('invite').classList.toggle('is-card', hasStartedShowing && !isConversationHidden);
   byId('people-open').setAttribute('aria-expanded', String(isOpen));
+}
+
+/**
+ * Keep the conversation on the phones, with the code on this screen in its place. This screen
+ * still runs the room. The choice outlasts a reload and a new conversation, so that nothing
+ * appears here unasked, and ends when the room is closed.
+ */
+function setConversationHidden(isHidden) {
+  isConversationHidden = isHidden;
+  sessionStorage.setItem(STORAGE_KEYS.isRoomHidden, isHidden ? 'yes' : 'no');
+  setFinishOpen(false);
+  setInviteOpen(isHidden);
+  showInviteButtons();
+}
+
+function showInviteButtons() {
+  byId('table').classList.toggle('is-hidden', isConversationHidden);
+  const isEmpty = room.people.length === 0;
+  byId('only-phones').hidden = !isConversationHidden;
+  byId('use-only-phones').hidden = isConversationHidden;
+  byId('show-conversation').disabled = isEmpty && !isConversationHidden;
+  byId('close-room').textContent = text(isConversationHidden ? 'end' : 'closeRoom');
+}
+
+/** People may be talking while the conversation is hidden, so then it asks first. */
+function handleCloseRoom() {
+  if (isConversationHidden && room.people.length > 0) setFinishOpen(true);
+  else goHome();
 }
 
 // ---------- People ----------
@@ -89,7 +118,7 @@ function showPeople() {
   const items = room.people.map(createPersonItem);
   byId('people').replaceChildren(...items);
   byId('nobody').hidden = items.length > 0;
-  byId('show-conversation').disabled = items.length === 0;
+  showInviteButtons();
   byId('people-open').textContent = `${text('addPeople')} ${items.length}`;
   for (const view of views) view.setPeople(room.people);
   showStatus();
@@ -117,7 +146,8 @@ function createPersonItem({ id, name, lang, state }) {
 function showLine(line) {
   for (const view of views) view.show(line);
   // Two people are here and talking: they no longer need the code in front of them
-  if (!hasStartedShowing && room.people.length > 1) setInviteOpen(false);
+  const canShow = !hasStartedShowing && !isConversationHidden;
+  if (canShow && room.people.length > 1) setInviteOpen(false);
 }
 
 function setView(view) {
@@ -211,6 +241,7 @@ async function resume() {
   pausedProblem = null;
   byId('paused').hidden = true;
   room.setPaused(false);
+  if (isConversationHidden) setInviteOpen(true);
   showStatus();
   keepScreenOn();
 }
@@ -218,7 +249,8 @@ async function resume() {
 // ---------- Ending ----------
 
 function setFinishOpen(isOpen) {
-  if (isOpen) setInviteOpen(false);
+  // While the conversation is hidden, the panel opens over the code instead
+  if (isOpen && !isConversationHidden) setInviteOpen(false);
   byId('finish').hidden = !isOpen;
   byId('end').setAttribute('aria-expanded', String(isOpen));
 }
@@ -232,6 +264,7 @@ async function closeRoom() {
 
 async function goHome() {
   await closeRoom();
+  sessionStorage.removeItem(STORAGE_KEYS.isRoomHidden);
   location.href = `./${location.search}`;
 }
 
@@ -284,8 +317,10 @@ for (const button of document.querySelectorAll('.language-switch')) {
 byId('view').addEventListener('click', () => setView(getView() === 'flat' ? 'standing' : 'flat'));
 byId('people-open').addEventListener('click', () => setInviteOpen(byId('invite').hidden));
 byId('invite-close').addEventListener('click', () => setInviteOpen(false));
-byId('show-conversation').addEventListener('click', () => setInviteOpen(false));
-byId('close-room').addEventListener('click', goHome);
+byId('show-conversation').addEventListener('click', () => setConversationHidden(false));
+byId('hide-conversation').addEventListener('click', () => setConversationHidden(true));
+byId('use-only-phones').addEventListener('click', () => setConversationHidden(true));
+byId('close-room').addEventListener('click', handleCloseRoom);
 byId('end').addEventListener('click', () => setFinishOpen(byId('finish').hidden));
 byId('keep-talking').addEventListener('click', () => setFinishOpen(false));
 byId('new-room').addEventListener('click', startNewRoom);
@@ -312,7 +347,7 @@ async function begin() {
     showHolder();
     for (const { line } of room.lines) for (const view of views) view.show(line);
     hasStartedShowing = room.people.length > 0;
-    setInviteOpen(!hasStartedShowing);
+    setInviteOpen(!hasStartedShowing || isConversationHidden);
     // A pause for the limit, or for Google's refusal, still stands
     if (room.isPaused) pause({ title: 'pausedTitle', detail: 'pageReloaded' });
   } else {

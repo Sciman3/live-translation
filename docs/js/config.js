@@ -152,6 +152,7 @@ export const STORAGE_KEYS = {
   room: 'liveTranslation.room',
   tableView: 'liveTranslation.tableView',
   roomView: 'liveTranslation.roomView',
+  isRoomHidden: 'liveTranslation.isRoomHidden',
   person: 'liveTranslation.person',
   personName: 'liveTranslation.personName',
   phoneGate: 'liveTranslation.phoneGate',

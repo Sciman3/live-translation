@@ -11,6 +11,8 @@ export const PHONE_TEXTS = {
     // Shared screen
     nobodyYet: 'Nobody has joined yet.',
     showConversation: 'Show conversation',
+    hideConversation: 'Show it only on phones',
+    onlyPhones: 'The conversation shows only on the phones. Keep this screen on.',
     closeRoom: 'Close',
     remove: 'Remove',
     removeName: 'Remove {name}',
@@ -74,6 +76,8 @@ export const PHONE_TEXTS = {
       'На цьому екрані з’явиться код для сканування, а потім розмова.',
     nobodyYet: 'Ще ніхто не приєднався.',
     showConversation: 'Показати розмову',
+    hideConversation: 'Показувати лише на телефонах',
+    onlyPhones: 'Розмову видно лише на телефонах. Не вимикайте цей екран.',
     closeRoom: 'Закрити',
     remove: 'Вилучити',
     removeName: 'Вилучити: {name}',

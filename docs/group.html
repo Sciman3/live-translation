@@ -57,6 +57,9 @@
     </button>
     <span id="notice" role="status"></span>
     <button id="view" type="button"></button>
+    <button id="hide-conversation" type="button" data-label="hideConversation">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4.5 4.5l15 15"/><circle cx="12" cy="12" r="2.5"/></svg>
+    </button>
     <button type="button" class="language-switch" data-text="otherLanguageShort" data-label="otherLanguage"></button>
     <button id="people-open" type="button" aria-controls="invite"></button>
     <button id="end" type="button" data-text="end" aria-expanded="false" aria-controls="finish"></button>
@@ -97,8 +100,10 @@
     <p id="nobody" data-text="nobodyYet"></p>
     <ul id="people"></ul>
     <p id="invite-notice" class="warning" role="status"></p>
+    <p id="only-phones" data-text="onlyPhones" hidden></p>
     <button id="show-conversation" type="button" data-text="showConversation"></button>
-    <button id="close-room" type="button" class="quiet" data-text="closeRoom"></button>
+    <button id="use-only-phones" type="button" class="outline" data-text="hideConversation"></button>
+    <button id="close-room" type="button" class="quiet"></button>
   </div>
 </div>
 

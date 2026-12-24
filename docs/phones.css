@@ -30,6 +30,14 @@ body {
 
 #cost + #notice { order: 1; }
 #view { margin-left: auto; }
+/* A small iPad: room for every button and the amount in one row */
+@media (min-width: 700px) and (max-width: 819px) {
+  .strip button { padding: 0 14px; }
+}
+/* Only on the phones: the code covers this screen, and the End panel covers the code */
+#table.is-hidden > :is(.half, .strip) { visibility: hidden; }
+#table.is-hidden:has(#finish:not([hidden])) { z-index: 2; }
+#table.is-hidden #finish { grid-area: 1 / 1 / -1 / -1; }
 .strip .language-switch { margin-left: -10px; }
 #new-room { min-height: 72px; font-size: 1.5rem; }
 
@@ -89,7 +97,7 @@ body {
 .is-card .invite-people { gap: 6px; width: 100%; font-size: 1.0625rem; }
 .is-card #people { gap: 0; }
 .is-card #people li { min-height: 44px; }
-.is-card :is(.language-switch, #show-conversation, #close-room) { display: none; }
+.is-card :is(.language-switch, #show-conversation, #use-only-phones, #close-room) { display: none; }
 .is-card #invite-close {
   position: absolute;
   top: 6px;

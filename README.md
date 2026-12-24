@@ -58,6 +58,7 @@ Choose **Own phones** on the home screen. The shared screen (`group.html`) shows
 - **Text, names and passes** go through a small relay on Cloudflare (`relay/`), encrypted with a key that is only in the QR code. The relay stores nothing.
 - **Whose voice:** every phone hears everybody, so the phones compare how well each hears a voice, and only the nearest one sends it (`docs/js/nearestPhone.js`).
 - **Spending** from all phones counts toward the same limit. Phones stop using Gemini when the shared screen pauses or disappears.
+- **Phones only:** the crossed-out eye on the shared screen hides the conversation there and shows the code instead. That screen still runs the room, so it must stay on.
 - Removing someone changes the code. A new conversation needs everyone to scan again.
 
 Test on the Mac with a third terminal, and join from a second browser window:
