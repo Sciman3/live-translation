@@ -43,7 +43,7 @@ export class PhoneSpeaker {
 
     this.isAllowed = false; // the iPad is there, and has not paused
     this.isMuted = false;
-    this.mustHold = false; // hold-to-talk
+    this.mustHold = true; // hold-to-talk, unless they choose hands-free
     this.isHolding = false;
     this.refusedPasses = 0;
     this.otherLanguageCharacters = 0; // heard in a row, in the language being translated to
